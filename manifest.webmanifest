@@ -1,0 +1,33 @@
+{
+  "name": "TOEIC Lingo Max — 多益全真題庫與聽力訓練",
+  "short_name": "TOEIC Max",
+  "description": "專為 iPhone 優化的多益 Part 1–7 離線刷題 App，內建 1,443 題開源真題模擬與 5,000 動態題庫、多口音男女雙聲道聽力、單字閃卡與全真計時模考。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#ffffff",
+  "lang": "zh-Hant",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

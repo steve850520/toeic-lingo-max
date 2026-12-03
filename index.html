@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TOEIC Max" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#131c31" media="(prefers-color-scheme: dark)" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="TOEIC Lingo Max — 專為 iPhone 主畫面打造的離線多益 Part 1–7 刷題與聽力訓練 App" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>TOEIC Lingo Max — iOS 多益全真題庫與聽力訓練</title>
+</head>
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+
+  <div id="toast-box" class="toast hidden" role="status" aria-live="polite">
+    <span aria-hidden="true">✨</span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <header class="app-header">
+    <div class="container">
+      <div class="header-bar">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">T</div>
+          <div style="min-width:0">
+            <div class="row" style="gap:5px;flex-wrap:wrap">
+              <span class="brand-title">TOEIC Lingo</span>
+              <span id="max-pill" class="pill pill-max">MAX</span>
+              <button id="header-score-pill" class="pill pill-score" type="button"><span id="header-est-score">測多益幾分</span></button>
+            </div>
+            <div id="boost-banner-mini" class="hidden t-xs fw-black" style="color:var(--purple);margin-top:1px">⚡ 雙倍經驗 <span id="boost-timer-text">15:00</span></div>
+          </div>
+        </div>
+        <div class="header-stats">
+          <span class="stat-chip stat-streak" title="連續天數">🔥<span id="stat-streak">1</span></span>
+          <span class="stat-chip stat-gems" title="寶石">💎<span id="stat-gems">500</span></span>
+          <span class="stat-chip stat-xp" title="經驗值">⚡<span id="stat-xp">120</span></span>
+          <span class="stat-chip stat-hearts" title="愛心">❤️<span id="stat-hearts">∞</span></span>
+          <button id="toggle-sound-btn" class="icon-btn" type="button" aria-label="切換音效"></button>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="主要導覽">
+        <button data-tab="learn" class="nav-tab active" type="button">🗺️ 學習路徑</button>
+        <button data-tab="review" class="nav-tab" type="button">🏋️ 題庫練習 <span id="mistake-badge" class="pill pill-rose hidden">0</span></button>
+        <button data-tab="quests" class="nav-tab" type="button">🎯 每日任務 <span id="quest-badge" class="hidden" style="width:8px;height:8px;border-radius:99px;background:var(--amber)"></span></button>
+        <button data-tab="league" class="nav-tab" type="button">🏆 排行榜</button>
+        <button data-tab="shop" class="nav-tab" type="button">🛍️ 商店</button>
+        <button data-tab="stats" class="nav-tab" type="button">📊 戰力設定</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content container">
+    <div id="ios-install-wrap" class="hidden" style="margin-bottom:14px">
+      <div class="ios-install-banner">
+        <div>
+          <div class="fw-black t-sm">📲 加到 iPhone 主畫面，像 App 一樣離線隨時刷題</div>
+          <p>在 Safari 點下方「分享 ⎋」→「加入主畫面」，即可全螢幕離線使用！</p>
+        </div>
+        <div class="row" style="flex-shrink:0">
+          <button id="open-ios-guide-btn" class="btn btn-xs btn-sky" type="button">教學</button>
+          <button id="dismiss-ios-banner-btn" class="btn btn-xs" style="color:rgba(255,255,255,.8)" type="button" aria-label="關閉">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="view-learn" class="stack-lg"></section>
+    <section id="view-review" class="hidden stack-md"></section>
+    <section id="view-quests" class="hidden stack-md"></section>
+    <section id="view-league" class="hidden stack-md"></section>
+    <section id="view-shop" class="hidden stack-md"></section>
+    <section id="view-stats" class="hidden stack-md"></section>
+  </main>
+
+  <nav class="mobile-nav" aria-label="行動導覽">
+    <button data-tab="learn" class="nav-tab-mobile active" type="button"><span class="t-lg">🗺️</span><span>學習</span></button>
+    <button data-tab="review" class="nav-tab-mobile" type="button"><span class="t-lg">🏋️</span><span>練習</span><span id="mistake-badge-mobile" class="badge-dot hidden">0</span></button>
+    <button data-tab="quests" class="nav-tab-mobile" type="button"><span class="t-lg">🎯</span><span>任務</span><span id="quest-badge-mobile" class="badge-dot badge-dot-amber hidden"></span></button>
+    <button data-tab="league" class="nav-tab-mobile" type="button"><span class="t-lg">🏆</span><span>排行</span></button>
+    <button data-tab="shop" class="nav-tab-mobile" type="button"><span class="t-lg">🛍️</span><span>商店</span></button>
+    <button data-tab="stats" class="nav-tab-mobile" type="button"><span class="t-lg">📊</span><span>我的</span></button>
+  </nav>
+
+  <!-- Placement Intro Modal -->
+  <div id="placement-intro-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:440px">
+      <div class="modal-body stack-md" style="text-align:center;padding:24px 20px">
+        <div class="brand-logo" style="width:62px;height:62px;border-radius:20px;font-size:30px;margin:0 auto">🎓</div>
+        <div class="stack-xs">
+          <div><span class="pill pill-max">TOEIC Lingo MAX · 6,443 題免費全真題庫</span></div>
+          <h2 class="t-xl fw-black" style="margin:4px 0 0">先測測你的多益落點！</h2>
+          <p class="t-sm c-muted" style="margin:0">整合開源 Part 1–7 全真題庫（含實景照片、男女雙聲道對話、閱讀證據句）與 5,000 動態題，支援 iPhone 主畫面離線使用。</p>
+        </div>
+        <div class="stack-sm">
+          <button id="start-placement-btn" class="btn btn-3d btn-green btn-full" type="button">開始 12 題精準多益定級</button>
+          <button id="skip-placement-btn" class="btn btn-ghost btn-full btn-sm" type="button">先直接進入主畫面（之後不再跳出）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Home Screen Install Guide Modal -->
+  <div id="ios-guide-modal" data-close-backdrop="1" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header max-gradient">
+        <div class="fw-black t-md">📲 iPhone 加入主畫面步驟</div>
+        <button id="close-ios-guide-btn" class="icon-btn" style="color:#fff" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body stack-md">
+        <div class="box-sky t-sm">
+          <b>為什麼要加到主畫面？</b><br />
+          加入後會出現專屬 App 圖示、移除 Safari 網址列全螢幕操作，且題庫與圖片已透過 Service Worker 快取，搭捷運或飛航模式都能練！
+        </div>
+        <ol class="stack-sm t-sm" style="margin:0;padding-left:20px">
+          <li>請確認你是用 iPhone 內建 <b>Safari</b> 開啟本網頁（若在 LINE / IG 內開啟，先點右下角「用預設瀏覽器開啟」）。</li>
+          <li>點擊螢幕正下方工具列的 <b>分享按鈕（方框＋向上箭頭 ⎋）</b>。</li>
+          <li>往下滑找到並點擊 <b>「加入主畫面」</b>。</li>
+          <li>確認名稱 <b>TOEIC Max</b> 後點右上角 <b>「新增」</b>，回到桌面即可隨時點擊開練！</li>
+        </ol>
+        <div class="box-amber t-xs">
+          🔊 <b>iPhone 聽力出聲小提醒：</b>請確認機身左側靜音開關未開啟（不可露出橘色）。若想擁有更自然的真人感發音，可到 iPhone「設定 → 輔助使用 → 語音內容 → 聲音 → 英文」免費下載 <b>Enhanced / Premium</b> 語音包！
+        </div>
+        <button id="ok-ios-guide-btn" class="btn btn-3d btn-green btn-full" type="button">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guidebook Modal -->
+  <div id="guidebook-modal" data-close-backdrop="1" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="guidebook-header" class="modal-header" style="color:#fff">
+        <div>
+          <div class="t-xs fw-bold" style="opacity:.9">單元文法與高頻字彙指南</div>
+          <h3 id="guidebook-title" class="t-md fw-black" style="margin:2px 0 0"></h3>
+        </div>
+        <button id="close-guidebook-btn" class="icon-btn" style="color:#fff;background:rgba(255,255,255,.18)" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="guidebook-body" class="modal-body stack-md"></div>
+    </div>
+  </div>
+
+  <!-- AI Deep Explain Modal -->
+  <div id="explain-modal" data-close-backdrop="1" class="modal-backdrop hidden" style="z-index:75">
+    <div class="modal-card">
+      <div class="modal-header max-gradient">
+        <div class="fw-black t-md">✨ 深度解題與考點解析</div>
+        <button id="close-explain-btn" class="icon-btn" style="color:#fff;background:rgba(255,255,255,.18)" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="explain-modal-body" class="modal-body stack-sm"></div>
+    </div>
+  </div>
+
+  <!-- Word Lookup Modal -->
+  <div id="word-popup-modal" data-close-backdrop="1" class="modal-backdrop hidden" style="z-index:85">
+    <div class="modal-card" style="max-width:440px">
+      <div class="modal-body stack-sm" style="padding:18px">
+        <div class="row-between" style="align-items:flex-start">
+          <div>
+            <div class="row">
+              <h3 id="wp-word" class="t-xl fw-black" style="margin:0"></h3>
+              <span id="wp-pos" class="pill pill-sky"></span>
+            </div>
+            <div id="wp-ipa" class="t-xs mono c-dim" style="margin-top:2px"></div>
+          </div>
+          <button id="close-word-popup-btn" class="icon-btn" type="button" aria-label="關閉">✕</button>
+        </div>
+        <div class="box-green">
+          <div class="t-xs fw-black">中文釋義</div>
+          <div id="wp-zh" class="t-md fw-black" style="margin-top:2px"></div>
+        </div>
+        <div class="box-muted t-xs">
+          <span class="fw-black">考點與例句：</span><span id="wp-tip"></span>
+        </div>
+        <div class="t-xs c-dim" id="wp-audio-source">語音來源：真人辭典音檔 / 系統語音自動切換</div>
+        <div class="row" style="gap:8px">
+          <button id="wp-play-1x" class="btn btn-3d btn-sky btn-sm" style="flex:1" type="button">🔊 1.0x</button>
+          <button id="wp-play-05x" class="btn btn-3d btn-amber-soft btn-sm" style="flex:1" type="button">🐢 0.65x</button>
+          <button id="wp-toggle-master" class="btn btn-3d btn-green btn-sm" type="button">✓ 標記已熟</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lesson Fullscreen Overlay -->
+  <div id="lesson-overlay" class="lesson-overlay hidden">
+    <div class="lesson-top">
+      <button id="exit-lesson-btn" class="icon-btn" type="button" aria-label="離開練習">✕</button>
+      <div class="progress-track"><div id="lesson-progress-bar" class="progress-fill" style="width:0%"></div></div>
+      <div id="lesson-timer-badge" class="pill pill-muted mono hidden">00:00</div>
+      <div id="lesson-mode-badge" class="pill pill-max hidden"></div>
+      <div id="lesson-hearts-wrap" class="stat-chip stat-hearts fw-black">❤️<span id="lesson-hearts">∞</span></div>
+    </div>
+    <div id="combo-banner" class="hidden container" style="max-width:740px;padding-bottom:6px">
+      <span class="pill pill-amber pop-in">🔥 <span id="combo-text"></span></span>
+    </div>
+    <div id="lesson-body" class="lesson-body"></div>
+    <div id="lesson-footer" class="lesson-footer">
+      <div class="lesson-footer-inner">
+        <div id="feedback-area" style="flex:1"></div>
+        <div class="row-wrap" style="justify-content:flex-end">
+          <button id="explain-answer-btn" class="hidden btn btn-3d btn-indigo btn-sm" type="button">✨ 深度詳解</button>
+          <button id="replay-session-btn" class="hidden btn btn-3d btn-green btn-sm" type="button">再刷一組新題 🔀</button>
+          <button id="lesson-action-btn" disabled class="btn btn-3d btn-slate" style="min-width:148px" type="button">檢查答案</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hearts Modal -->
+  <div id="hearts-modal" data-close-backdrop="1" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:380px">
+      <div class="modal-body stack-md" style="text-align:center;padding:24px 20px">
+        <div style="font-size:44px">💔</div>
+        <h3 class="t-lg fw-black" style="margin:0">愛心用完囉！</h3>
+        <p class="t-sm c-muted" style="margin:0">可免費補滿愛心，或到商店開啟 Max 無限愛心模式。</p>
+        <div class="stack-sm">
+          <button id="refill-hearts-free" class="btn btn-3d btn-green btn-full" type="button">免費補滿 5 顆愛心 ❤️</button>
+          <button id="close-hearts-modal" class="btn btn-ghost btn-full btn-sm" type="button">回主畫面</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Modal -->
+  <div id="reset-modal" data-close-backdrop="1" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:380px">
+      <div class="modal-body stack-md" style="text-align:center;padding:22px 20px">
+        <h3 class="t-lg fw-black" style="margin:0">確定重設所有學習進度？</h3>
+        <p class="t-sm c-muted" style="margin:0">將清除關卡、XP、寶石、錯題與定級紀錄並重新開始。</p>
+        <div class="row" style="gap:10px">
+          <button id="cancel-reset-btn" class="btn btn-slate" style="flex:1" type="button">取消</button>
+          <button id="confirm-reset-btn" class="btn btn-3d btn-rose" style="flex:1" type="button">確定重設</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
