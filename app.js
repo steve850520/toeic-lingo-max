@@ -1397,15 +1397,19 @@
           <h2 class="t-md fw-black" style="margin:0">✅ 免費開源題庫與真人語音來源</h2>
           <div class="box-green t-xs">
             <b>1. TOEIC Question Ocean（MIT License）</b><br />
-            完整整合 <b>${BANK.length.toLocaleString()} 題</b> Part 1–7 人工審校模擬題、25 張實景照片、159 題閱讀證據句與誘答解析，及 427 個核心字彙。
+            整合 <b>1,443 題</b> Part 1–7 人工審校模擬題、25 張實景照片、159 題閱讀證據句與誘答解析。
+          </div>
+          <div class="box-indigo t-xs">
+            <b>2. 完整 TOEIC 繁體中文商務字彙例句庫 kknono668/toeic-vocab-tw（CC BY-SA 4.0）</b><br />
+            擴充 <b>2,600 題</b>真實商務例句 Part 5 填空（400 / 600 / 800 均衡分級＋逐選項中文解析）與 <b>3,200 個</b>核心多益單字庫及閃卡。
           </div>
           <div class="box-sky t-xs">
-            <b>2. 189 段高音質神經網路真人錄音 MP3（美/英/澳/加＋男女雙聲道）</b><br />
+            <b>3. 189 段高音質神經網路真人錄音 MP3（美/英/澳/加＋男女雙聲道）</b><br />
             Part 1–4 全部 302 題皆配對真實 MP3 音檔，支援時間軸拉霸、單句重播、倍速不變調與 Service Worker 離線快取。
           </div>
           <div class="box-amber t-xs">
-            <b>3. Free Dictionary API 真人單字錄音 ＋ 5,000 動態零重複題庫</b><br />
-            單字點擊自動播放真人辭典發音並快取離線使用。
+            <b>4. Free Dictionary API 真人單字錄音 ＋ 5,000 動態零重複題庫</b><br />
+            全站合計超過 <b>9,043 題</b>零重複多益練習題！
           </div>
         </div>
         <div class="card stack-xs">
@@ -2403,9 +2407,9 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v2')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v21')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v2', '1');
+          sessionStorage.setItem('sw_reloaded_v21', '1');
           location.reload();
         }
       });

@@ -11,5 +11,6 @@
 - **零外部 CDN 依賴**：開啟即用，飛航模式也能練，所有學習進度僅保存在本機瀏覽器。
 
 ## 開源授權致謝
-- Part 1–7 模擬題庫、核心字彙與 Part 1 照片素材來源自 MIT License 開源專案 [TOEIC Question Ocean](https://github.com/kdeppaei/toeic-question-ocean)（詳見 `LICENSE-THIRD-PARTY.txt` 與 `assets/part1/ATTRIBUTION.md`）。
+- Part 1–7 模擬題庫與 Part 1 照片素材來源自 MIT License 開源專案 [TOEIC Question Ocean](https://github.com/kdeppaei/toeic-question-ocean)（詳見 `LICENSE-THIRD-PARTY.txt` 與 `assets/part1/ATTRIBUTION.md`）。
+- 擴充之 2,600 題 Part 5 商務實句填空與 3,200 字繁體中文核心字彙庫改編自 Hugging Face 開源資料集 [kknono668/toeic-vocab-tw](https://huggingface.co/datasets/kknono668/toeic-vocab-tw)（[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）。
 - 單字真人發音串接開源免費服務 [Free Dictionary API](https://dictionaryapi.dev/)。
