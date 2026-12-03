@@ -1,4 +1,4 @@
-/* TOEIC Lingo Max — iOS PWA Core Engine (Zero External Dependencies) */
+/* TOEIC Lingo Max v2.0 — iOS Studio Audio & Bug-Free PWA Engine */
 (() => {
   'use strict';
 
@@ -9,16 +9,20 @@
   const LETTERS = ['A', 'B', 'C', 'D'];
 
   const ACCENTS = {
-    'en-US': { label: '🇺🇸 美音', pre: ['en-US', 'en_US'], pref: ['Ava (Premium)', 'Samantha (Enhanced)', 'Google US English', 'Microsoft Aria', 'Microsoft Jenny', 'Samantha', 'Ava', 'Alex', 'David'] },
-    'en-GB': { label: '🇬🇧 英音', pre: ['en-GB', 'en_GB'], pref: ['Daniel (Enhanced)', 'Serena (Enhanced)', 'Google UK English Female', 'Google UK English Male', 'Microsoft Sonia', 'Daniel', 'Kate', 'Martha'] },
-    'en-AU': { label: '🇦🇺 澳音', pre: ['en-AU', 'en_AU'], pref: ['Karen (Enhanced)', 'Lee (Enhanced)', 'Microsoft Natasha', 'Karen', 'Lee', 'Matilda'] },
-    'en-CA': { label: '🇨🇦 加音', pre: ['en-CA', 'en_CA'], pref: ['Tessa', 'Clara', 'Liam', 'Samantha'] },
+    'en-US': { label: '🇺🇸 美音', pre: ['en-US', 'en_US'], pref: ['Ava (Premium)', 'Ava (Enhanced)', 'Samantha (Enhanced)', 'Google US English', 'Microsoft Aria', 'Microsoft Jenny', 'Samantha', 'Ava'] },
+    'en-GB': { label: '🇬🇧 英音', pre: ['en-GB', 'en_GB'], pref: ['Daniel (Enhanced)', 'Serena (Enhanced)', 'Google UK English Female', 'Microsoft Sonia', 'Daniel', 'Serena', 'Kate'] },
+    'en-AU': { label: '🇦🇺 澳音', pre: ['en-AU', 'en_AU'], pref: ['Karen (Enhanced)', 'Lee (Enhanced)', 'Microsoft Natasha', 'Karen', 'Matilda'] },
+    'en-CA': { label: '🇨🇦 加音', pre: ['en-CA', 'en_CA'], pref: ['Clara', 'Samantha'] },
     'mixed': { label: '🌍 四國混音', pre: [], pref: [] }
   };
   const REAL_ACCENTS = ['en-US', 'en-GB', 'en-AU', 'en-CA'];
-  const MALE_HINTS = ['david', 'mark', 'george', 'daniel', 'alex', 'tom', 'oliver', 'arthur', 'aaron', 'ryan', 'liam', 'james', 'lee', 'guy', 'christopher', 'male'];
-  const FEMALE_HINTS = ['samantha', 'ava', 'serena', 'karen', 'kate', 'martha', 'matilda', 'aria', 'jenny', 'zira', 'sonia', 'natasha', 'clara', 'victoria', 'susan', 'female'];
-  const BANNED_VOICES = ['albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'compact', 'eddy', 'espeak', 'flo', 'fred', 'good news', 'grandma', 'grandpa', 'jester', 'junior', 'kathy', 'organ', 'ralph', 'reed', 'rocko', 'sandy', 'shelley', 'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox'];
+  // Block ALL robotic/novelty/Eloquence voices on iOS & Desktop so fallback speech never sounds weird
+  const BANNED_VOICES = [
+    'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'compact',
+    'eddy', 'espeak', 'flo', 'fred', 'good news', 'grandma', 'grandpa', 'jester',
+    'junior', 'kathy', 'organ', 'ralph', 'reed', 'rocko', 'sandy', 'shelley',
+    'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox', 'eloquence', 'aaron', 'nicky'
+  ];
 
   const PART_LABELS = {
     '1': 'Part 1 照片描述',
@@ -90,10 +94,10 @@
   };
   const DYNAMIC_5000_COUNT = 5000;
 
-  /* -------------------- 7-Unit Full TOEIC Curriculum -------------------- */
+  /* -------------------- 4-Unit Full TOEIC Part 1–7 Curriculum -------------------- */
   const UNITS = [
     {
-      id: 'u1', title: 'Unit 1：Part 1 照片與 Part 2 應答基礎', sub: '實景照片聽力、Wh- 問句與高頻辦公室用語', min: 0, color: '#58CC02', shadow: '#46A302',
+      id: 'u1', title: 'Unit 1：Part 1 照片與 Part 2 應答基礎', sub: '實景照片真人聽力、Wh- 問句與高頻辦公室用語', min: 0, color: '#58CC02', shadow: '#46A302',
       guide: {
         g: [
           ['Part 1 照片描述秘訣', '先看人物動作（is + V-ing）再看物品狀態（has been / is being + Vpp），留意同音陷阱字。'],
@@ -108,10 +112,10 @@
       ]
     },
     {
-      id: 'u2', title: 'Unit 2：Part 3 商務對話與 Part 5 文法', sub: '男女雙聲道實境對話、採購物流與動詞時態', min: 520, color: '#1CB0F6', shadow: '#1482B8',
+      id: 'u2', title: 'Unit 2：Part 3 雙人對話與 Part 5 文法', sub: '真人男女雙聲道實境對話、採購物流與動詞時態', min: 520, color: '#1CB0F6', shadow: '#1482B8',
       guide: {
         g: [
-          ['Part 3 對話搶分策略', '播音前先掃讀 3 題題幹！題目順序通常與對話時間軸一致。'],
+          ['Part 3 對話搶分策略', '播音前先掃讀題幹！題目順序通常與對話時間軸一致。'],
           ['be responsible for / comply with', '介系詞固定搭配是 Part 5 必考送分題。']
         ],
         v: ['invoice', 'inventory', 'warranty', 'delivery']
@@ -123,7 +127,7 @@
       ]
     },
     {
-      id: 'u3', title: 'Unit 3：Part 4 簡短獨白與 Part 6 段落填空', sub: '機場/會議廣播獨白、商務信件插入句訓練', min: 650, color: '#CE82FF', shadow: '#9333EA',
+      id: 'u3', title: 'Unit 3：Part 4 獨白與 Part 6 段落填空', sub: '多國口音廣播獨白、商務信件插入句訓練', min: 650, color: '#CE82FF', shadow: '#9333EA',
       guide: {
         g: [
           ['Part 4 獨白關鍵字', '開頭 2 句常考「講者身分 / 目的」，結尾常考「聽眾接下來要做什麼」。'],
@@ -138,7 +142,7 @@
       ]
     },
     {
-      id: 'u4', title: 'Unit 4：Part 7 閱讀測驗與 800+ 金色證書衝刺', sub: '單篇/雙篇商務文件、證據句定位與誘答破解', min: 760, color: '#FF9600', shadow: '#CC7800',
+      id: 'u4', title: 'Unit 4：Part 7 閱讀與 800+ 金色證書衝刺', sub: '單篇/雙篇商務文件、證據句定位與誘答破解', min: 760, color: '#FF9600', shadow: '#CC7800',
       guide: {
         g: [
           ['Part 7 同義替換定位', '先讀問題關鍵字回原文找證據句；注意 NOT / EXCEPT 與日期條件限制。'],
@@ -194,7 +198,7 @@
     ['Chloe_TW', '🐨', 140]
   ];
 
-  /* -------------------- Storage & Migration -------------------- */
+  /* -------------------- Storage & State -------------------- */
   const STORAGE_KEY = 'toeic_lingo_ios_v5';
   const LEGACY_KEY = 'toeic_lingo_final_v4';
   const DEF = {
@@ -207,6 +211,7 @@
     placementReading: null,
     targetScore: 750,
     accent: 'en-US',
+    audioRate: 1.0,
     blindPart1: true,
     blindPart2: false,
     darkMode: false,
@@ -240,10 +245,10 @@
   };
 
   let state = { ...DEF };
+  let seenSet = new Set();
   let BANK = [];
   let BANK_BY_ID = new Map();
   let VOCAB = {};
-  let bankLoaded = false;
   let swReady = false;
   let session = null;
   let _timerId = null;
@@ -255,6 +260,10 @@
   /* -------------------- Helpers -------------------- */
   const escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fmtSec = (sec) => {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
   const shuffle = (a) => {
     const c = [...a];
     for (let i = c.length - 1; i > 0; i--) {
@@ -266,6 +275,21 @@
   const boostOn = () => state.xpBoostUntil > Date.now();
   const totalBankCount = () => BANK.length + DYNAMIC_5000_COUNT;
 
+  function syncBodyScrollLock() {
+    const ids = ['lesson-overlay', 'placement-intro-modal', 'ios-guide-modal', 'guidebook-modal', 'explain-modal', 'word-popup-modal', 'hearts-modal', 'reset-modal'];
+    const anyOpen = ids.some((id) => { const el = $(id); return el && !el.classList.contains('hidden'); });
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+  }
+
+  function showModal(id) {
+    $(id)?.classList.remove('hidden');
+    syncBodyScrollLock();
+  }
+  function hideModal(id) {
+    $(id)?.classList.add('hidden');
+    syncBodyScrollLock();
+  }
+
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
   }
@@ -275,6 +299,11 @@
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
       if (raw) state = { ...DEF, ...JSON.parse(raw) };
     } catch {}
+    if (!Array.isArray(state.seenQuestions)) state.seenQuestions = [];
+    if (!Array.isArray(state.mistakes)) state.mistakes = [];
+    if (!Array.isArray(state.masteredVocab)) state.masteredVocab = [];
+    seenSet = new Set(state.seenQuestions);
+
     const td = todayStr();
     if (!state.lastActiveDate) {
       state.lastActiveDate = td;
@@ -314,7 +343,7 @@
     window._toastTimer = setTimeout(() => $('toast-box').classList.add('hidden'), 2600);
   }
 
-  /* -------------------- Built-in Confetti (Zero CDN) -------------------- */
+  /* -------------------- Built-in Confetti -------------------- */
   function fireConfetti() {
     const canvas = $('confetti-canvas');
     if (!canvas) return;
@@ -323,7 +352,7 @@
     canvas.classList.remove('hidden');
     const ctx = canvas.getContext('2d');
     const colors = ['#58CC02', '#1CB0F6', '#FFC800', '#CE82FF', '#FF4B4B', '#14B8A6'];
-    const parts = Array.from({ length: 70 }, () => ({
+    const parts = Array.from({ length: 65 }, () => ({
       x: canvas.width * (0.2 + Math.random() * 0.6),
       y: canvas.height * 0.45,
       vx: (Math.random() - 0.5) * 11,
@@ -340,7 +369,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       let alive = false;
       for (const p of parts) {
-        p.x += p.vx; p.y += p.vy; p.vy += p.g; p.rot += p.vrot; p.life -= 0.013;
+        p.x += p.vx; p.y += p.vy; p.vy += p.g; p.rot += p.vrot; p.life -= 0.014;
         if (p.life > 0 && p.y < canvas.height + 20) {
           alive = true;
           ctx.save();
@@ -352,22 +381,179 @@
           ctx.restore();
         }
       }
-      if (alive && ++frames < 110) requestAnimationFrame(tick);
+      if (alive && ++frames < 105) requestAnimationFrame(tick);
       else canvas.classList.add('hidden');
     }
     requestAnimationFrame(tick);
   }
 
-  /* -------------------- Pro iOS Multi-Speaker & Dictionary Audio Engine -------------------- */
+  /* -------------------- Studio Neural MP3 Player + Clean Fallback Speech -------------------- */
+  const player = $('toeic-audio');
+  let playerStopAt = null;
+  let playerSrcPath = '';
+  let playerActiveCues = null;
   let voicesCache = [];
   let _speechSeq = 0;
-  let _isSpeaking = false;
-  let _lastVoiceStatus = '就緒（點擊測試）';
-  let _activeTurnIdx = -1;
+  let _lastVoiceStatus = '真人神經網路錄音就緒';
   const _dictAudioCache = new Map();
   window._activeUtterance = null;
-  window._activeAudio = null;
+  window._dictAudio = null;
 
+  function applyPlayerRate(rate) {
+    const r = Math.max(0.65, Math.min(1.25, Number(rate) || 1.0));
+    state.audioRate = r;
+    if (player) {
+      player.playbackRate = r;
+      if ('preservesPitch' in player) player.preservesPitch = true;
+      if ('webkitPreservesPitch' in player) player.webkitPreservesPitch = true;
+    }
+  }
+
+  function syncPlayerUI() {
+    const playBtn = $('mp3-play-btn');
+    const seek = $('mp3-seek');
+    const timeEl = $('mp3-time');
+    const wave = $('audio-wave');
+    const st = $('audio-status-text');
+    const playing = Boolean(player && !player.paused && !player.ended);
+
+    if (playBtn) playBtn.textContent = playing ? '⏸' : '▶';
+    if (wave) wave.classList.toggle('playing', playing);
+    if (seek && player && Number.isFinite(player.duration) && player.duration > 0) {
+      seek.max = String(player.duration);
+      seek.value = String(player.currentTime || 0);
+    }
+    if (timeEl && player) {
+      const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : 0;
+      timeEl.textContent = `${fmtSec(player.currentTime)} / ${fmtSec(dur)}`;
+    }
+    if (st && playerSrcPath) {
+      if (playing) st.textContent = `🎙️ 真人錄音播放中 (${state.audioRate}x)`;
+      else if (player && player.currentTime > 0 && !player.ended) st.textContent = '已暫停（點 ▶ 繼續）';
+      else st.textContent = '🎙️ 真人神經網路錄音就緒';
+    }
+
+    // Real-time dialogue bubble highlight for Part 3!
+    if (Array.isArray(playerActiveCues) && player && playerActiveCues.length >= 2) {
+      const t = player.currentTime;
+      const activeIdx = playing ? playerActiveCues.findIndex(([s, e]) => t >= s - 0.15 && t <= e + 0.25) : -1;
+      $$('.dialogue-turn').forEach((el) => {
+        el.classList.toggle('speaking', Number(el.dataset.turn) === activeIdx);
+      });
+    }
+  }
+
+  if (player) {
+    player.addEventListener('timeupdate', () => {
+      if (playerStopAt !== null && player.currentTime >= playerStopAt) {
+        player.pause();
+        playerStopAt = null;
+      }
+      syncPlayerUI();
+    });
+    player.addEventListener('loadedmetadata', syncPlayerUI);
+    player.addEventListener('play', () => { _lastVoiceStatus = '🎙️ 真人神經網路錄音 (MP3)'; syncPlayerUI(); });
+    player.addEventListener('pause', syncPlayerUI);
+    player.addEventListener('ended', () => { playerStopAt = null; syncPlayerUI(); });
+    player.addEventListener('error', () => {
+      // If MP3 somehow fails (e.g. offline & not yet cached), gracefully fall back to clean speech
+      playerStopAt = null;
+      const q = session?.questions?.[session.qIndex];
+      if (q && q.audioText) {
+        toast('錄音尚未離線快取，已改用離線系統語音');
+        speakFallback(q.audioText, state.audioRate);
+      }
+    });
+  }
+
+  function prepareTrack(audioFile, cues = null) {
+    playerStopAt = null;
+    playerActiveCues = cues;
+    if (!player || !audioFile) { playerSrcPath = ''; return; }
+    const target = `./${audioFile}`;
+    if (playerSrcPath !== target) {
+      playerSrcPath = target;
+      player.pause();
+      player.src = target;
+      player.load();
+    }
+    applyPlayerRate(state.audioRate);
+  }
+
+  function playStudioMp3(audioFile, startSec = null, stopSec = null, cues = null) {
+    stopFallbackSpeech();
+    if (!player || !audioFile) return false;
+    const target = `./${audioFile}`;
+    const sameTrack = playerSrcPath === target;
+    playerActiveCues = cues || playerActiveCues;
+    playerStopAt = stopSec;
+
+    if (!sameTrack) {
+      playerSrcPath = target;
+      player.src = target;
+    }
+    applyPlayerRate(state.audioRate);
+
+    const startPlayback = () => {
+      if (startSec !== null) {
+        try { player.currentTime = Math.max(0, startSec); } catch {}
+      }
+      const p = player.play();
+      if (p && p.catch) {
+        p.catch(() => {
+          toast('請再點一次播放鍵，並確認 iPhone 側邊未靜音');
+        });
+      }
+    };
+
+    if (!sameTrack && startSec !== null && startSec > 0) {
+      const onReady = () => {
+        player.removeEventListener('loadedmetadata', onReady);
+        startPlayback();
+      };
+      player.addEventListener('loadedmetadata', onReady);
+      player.play().catch(() => {});
+    } else {
+      startPlayback();
+    }
+    return true;
+  }
+
+  function toggleStudioMp3(audioFile, cues = null) {
+    if (!player || !audioFile) return;
+    const target = `./${audioFile}`;
+    if (playerSrcPath === target && !player.paused && !player.ended) {
+      player.pause();
+      playerStopAt = null;
+      syncPlayerUI();
+    } else {
+      const restart = playerSrcPath === target && player.ended;
+      playStudioMp3(audioFile, restart ? 0 : null, null, cues);
+    }
+  }
+
+  function stopFallbackSpeech() {
+    _speechSeq++;
+    if (window._dictAudio) {
+      try { window._dictAudio.pause(); window._dictAudio.currentTime = 0; } catch {}
+      window._dictAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    window._activeUtterance = null;
+  }
+
+  function stopAllAudio() {
+    playerStopAt = null;
+    if (player && !player.paused) {
+      try { player.pause(); } catch {}
+    }
+    stopFallbackSpeech();
+    syncPlayerUI();
+  }
+
+  // Clean fallback speech engine (strictly pitch=1.0, never picks robotic voices!)
   function refreshVoices() {
     if (!('speechSynthesis' in window)) return [];
     const list = window.speechSynthesis.getVoices() || [];
@@ -381,7 +567,8 @@
     refreshVoices();
     window.speechSynthesis.onvoiceschanged = () => {
       refreshVoices();
-      if (state.activeTab === 'stats') renderStats();
+      const diag = $('voice-diag');
+      if (diag) diag.textContent = getVoiceDiagText();
     };
   }
 
@@ -391,208 +578,101 @@
     return ACCENTS[raw] ? raw : 'en-US';
   }
 
-  function pickBestVoice(accent, gender = null) {
+  function pickNaturalVoice(accent) {
     const vs = voicesCache.length ? voicesCache : refreshVoices();
     if (!vs.length) return null;
     const cfg = ACCENTS[accent] || ACCENTS['en-US'];
     const langPool = vs.filter((v) => cfg.pre.some((p) => v.lang.replace('_', '-').toLowerCase().startsWith(p.toLowerCase())));
     const pool = langPool.length ? langPool : vs;
     return pool.reduce((best, v) => {
-      const low = v.name.toLowerCase();
-      let sc = (cfg.pref.some((p) => v.name.includes(p)) ? 55 : 0)
-        + (/enhanced|premium|natural|neural/i.test(v.name) ? 50 : 0)
-        + (/google|online|microsoft/i.test(v.name) ? 25 : 0);
-      if (gender === 'M') {
-        if (MALE_HINTS.some((h) => low.includes(h))) sc += 45;
-        if (FEMALE_HINTS.some((h) => low.includes(h))) sc -= 25;
-      } else if (gender === 'W') {
-        if (FEMALE_HINTS.some((h) => low.includes(h))) sc += 45;
-        if (MALE_HINTS.some((h) => low.includes(h))) sc -= 25;
-      }
+      let sc = (cfg.pref.some((p) => v.name.includes(p)) ? 70 : 0)
+        + (/premium|enhanced|natural|neural/i.test(v.name) ? 60 : 0)
+        + (/google|microsoft/i.test(v.name) ? 25 : 0);
       return sc > best.sc ? { v, sc } : best;
-    }, { v: pool[0], sc: -999 }).v;
+    }, { v: pool[0], sc: -1 }).v;
   }
 
-  function setSpeakingUI(playing, label = '') {
-    _isSpeaking = playing;
-    const wave = $('audio-wave');
-    const st = $('audio-status-text');
-    const stopBtn = $('audio-stop-btn');
-    if (wave) wave.classList.toggle('playing', playing);
-    if (st && label) st.textContent = label;
-    if (stopBtn) stopBtn.classList.toggle('hidden', !playing);
-    $$('.dialogue-turn').forEach((el) => {
-      el.classList.toggle('speaking', playing && Number(el.dataset.turn) === _activeTurnIdx);
-    });
+  function getVoiceDiagText() {
+    const av = pickNaturalVoice(resolveAccent());
+    return `主音訊：189 段真人神經網路 MP3 · 備援語音：${av ? av.name : '系統預設'} · ${_lastVoiceStatus}`;
   }
 
-  function stopAllAudio() {
-    _speechSeq++;
-    _activeTurnIdx = -1;
-    if (window._activeAudio) {
-      try { window._activeAudio.pause(); window._activeAudio.currentTime = 0; } catch {}
-      window._activeAudio = null;
-    }
-    if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch {}
-    }
-    window._activeUtterance = null;
-    setSpeakingUI(false, '點擊上方按鈕開始播放');
-  }
-
-  function parseDialogueTurns(text) {
-    if (!text) return [];
-    const regex = /(?:^|\s+)(M[12]?|W[12]?|Man|Woman|Speaker\s*\d?)\s*:\s*/gi;
-    const matches = [...text.matchAll(regex)];
-    if (matches.length < 2) return [];
-    const turns = [];
-    for (let i = 0; i < matches.length; i++) {
-      const m = matches[i];
-      const tag = m[1].toUpperCase();
-      const start = m.index + m[0].length;
-      const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
-      const line = text.slice(start, end).trim();
-      if (line) {
-        const gender = tag.startsWith('W') ? 'W' : tag.startsWith('M') ? 'M' : (i % 2 === 0 ? 'W' : 'M');
-        turns.push({ tag: gender === 'W' ? '女' : '男', gender, text: line });
-      }
-    }
-    return turns;
-  }
-
-  function splitSentences(text, maxLen = 175) {
-    const raw = String(text || '').trim();
-    if (!raw) return [];
-    if (raw.length <= maxLen) return [raw];
-    const parts = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [raw];
-    const out = [];
-    let buf = '';
-    for (const p of parts) {
-      const t = p.trim();
-      if (!t) continue;
-      if ((buf + ' ' + t).trim().length <= maxLen) buf = (buf + ' ' + t).trim();
-      else {
-        if (buf) out.push(buf);
-        buf = t;
-      }
-    }
-    if (buf) out.push(buf);
-    return out;
-  }
-
-  // Synchronous first-segment Web Speech queue (prevents iOS Safari async-gesture block & 15s cutoff!)
-  function speakSegments(segments, rate = 0.96, overrideAccent = null) {
-    if (!('speechSynthesis' in window) || !segments.length) {
-      _lastVoiceStatus = '此瀏覽器不支援語音';
-      toast('此瀏覽器不支援語音合成');
-      return;
-    }
+  function speakFallback(text, rate = 0.96, overrideAccent = null) {
+    if (!('speechSynthesis' in window) || !text) return;
     stopAllAudio();
     const mySeq = _speechSeq;
     const ss = window.speechSynthesis;
     const accent = resolveAccent(overrideAccent);
-    const clampedRate = Math.max(0.62, Math.min(1.2, rate));
+    const voice = pickNaturalVoice(accent);
+    const clean = String(text).replace(/\b(?:M[12]?|W[12]?|Man|Woman)\s*:\s*/gi, '').trim();
+    const parts = clean.length <= 170 ? [clean] : (clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean]).map((s) => s.trim()).filter(Boolean);
     if (ss.paused) { try { ss.resume(); } catch {} }
 
     let idx = 0;
+    const wave = $('audio-wave');
+    const st = $('audio-status-text');
+
     function next() {
       if (mySeq !== _speechSeq) return;
-      if (idx >= segments.length) {
-        _activeTurnIdx = -1;
-        setSpeakingUI(false, `播放完畢 (${ACCENTS[accent]?.label || accent})`);
+      if (idx >= parts.length) {
+        if (wave) wave.classList.remove('playing');
+        if (st) st.textContent = '播放完畢';
         return;
       }
-      const seg = segments[idx++];
-      const voice = pickBestVoice(accent, seg.gender || null);
-      const u = new SpeechSynthesisUtterance(seg.text);
+      const u = new SpeechSynthesisUtterance(parts[idx++]);
       if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = accent; }
-      u.rate = clampedRate;
-      u.pitch = seg.gender === 'M' ? 0.94 : seg.gender === 'W' ? 1.04 : 1.0;
+      u.rate = Math.max(0.7, Math.min(1.15, rate));
+      u.pitch = 1.0; // NEVER alter pitch on iOS — altering pitch causes robotic distortion!
       u.volume = 1.0;
-      _activeTurnIdx = seg.turnIdx ?? -1;
       u.onstart = () => {
         if (mySeq !== _speechSeq) return;
-        const vName = voice ? voice.name.split(' ')[0] : accent;
-        _lastVoiceStatus = `播放中 (${vName} · ${ACCENTS[accent]?.label || accent})`;
-        setSpeakingUI(true, `${ACCENTS[accent]?.label || ''} ${seg.label ? `· ${seg.label} ` : ''}播音中... (${clampedRate.toFixed(2)}x)`);
-      };
-      u.onerror = () => {
-        if (mySeq !== _speechSeq) return;
-        _lastVoiceStatus = '語音受阻（請確認未靜音）';
-        setSpeakingUI(false, '若無聲請關閉 iPhone 側邊靜音開關');
+        _lastVoiceStatus = `系統語音 (${voice ? voice.name : accent})`;
+        if (wave) wave.classList.add('playing');
+        if (st) st.textContent = `🔊 播放中 (${u.rate.toFixed(2)}x)`;
       };
       u.onend = () => {
         if (mySeq !== _speechSeq) return;
         window._activeUtterance = null;
-        if (idx < segments.length) {
-          const pauseMs = seg.pauseAfter || 120;
-          setTimeout(next, pauseMs);
-        } else {
-          _activeTurnIdx = -1;
-          setSpeakingUI(false, `播放完畢 (${ACCENTS[accent]?.label || accent})`);
+        if (idx < parts.length) setTimeout(next, 120);
+        else {
+          if (wave) wave.classList.remove('playing');
+          if (st) st.textContent = '播放完畢';
         }
+      };
+      u.onerror = () => {
+        if (wave) wave.classList.remove('playing');
+        if (st) st.textContent = '若無聲請確認未靜音';
       };
       window._activeUtterance = u;
       ss.speak(u);
     }
-    // Kick off synchronously within user click/tap gesture!
     next();
   }
 
-  function speakEnglish(text, rate = 0.96, overrideAccent = null) {
-    if (!text) return;
-    const turns = parseDialogueTurns(text);
-    if (turns.length >= 2) {
-      const segs = [];
-      turns.forEach((t, ti) => {
-        const chunks = splitSentences(t.text, 165);
-        chunks.forEach((ch, ci) => {
-          segs.push({
-            text: ch,
-            gender: t.gender,
-            turnIdx: ti,
-            label: t.gender === 'W' ? '👩 女聲' : '👨 男聲',
-            pauseAfter: ci === chunks.length - 1 ? 300 : 90
-          });
-        });
-      });
-      speakSegments(segs, rate, overrideAccent);
-      return;
-    }
-    const chunks = splitSentences(text, 175).map((ch) => ({ text: ch, pauseAfter: 110 }));
-    speakSegments(chunks, rate, overrideAccent);
-  }
-
-  // Real studio human MP3 pronunciation via Free Dictionary API (with offline native fallback!)
-  async function speakWord(word, rate = 0.96, onSource = null) {
+  // Real studio human pronunciation MP3 for vocabulary (Free Dictionary API + offline fallback)
+  async function speakWord(word, rate = 0.98, onSource = null) {
     const clean = String(word || '').toLowerCase().replace(/[^a-z-]/g, '');
     if (!clean) return;
     stopAllAudio();
     const mySeq = _speechSeq;
 
-    // Slow speed or offline: immediate native speech so iOS gesture never expires
     if (!navigator.onLine || rate < 0.8) {
-      if (onSource) onSource('系統離線語音 (Web Speech)');
-      speakEnglish(clean, rate);
+      if (onSource) onSource('離線自然系統語音');
+      speakFallback(clean, rate);
       return;
     }
 
-    // If cached audio URL exists, play synchronously right away!
     if (_dictAudioCache.has(clean)) {
       const url = _dictAudioCache.get(clean);
-      if (url) {
-        playDirectAudio(url, rate, mySeq, clean, onSource);
-        return;
-      }
-      if (onSource) onSource('系統語音 (Web Speech)');
-      speakEnglish(clean, rate);
+      if (url) { playDictAudio(url, rate, mySeq, clean, onSource); return; }
+      if (onSource) onSource('系統自然語音');
+      speakFallback(clean, rate);
       return;
     }
 
-    // On iOS Safari, async fetch breaks user-gesture audio unlock, so play system immediately while pre-fetching MP3 for next tap!
     if (IS_IOS) {
-      if (onSource) onSource('iOS 原生語音（背景快取真人音檔）');
-      speakEnglish(clean, rate);
+      if (onSource) onSource('系統自然語音（背景下載真人錄音）');
+      speakFallback(clean, rate);
       fetchDictAudioUrl(clean).catch(() => {});
       return;
     }
@@ -600,17 +680,10 @@
     try {
       const url = await fetchDictAudioUrl(clean);
       if (mySeq !== _speechSeq) return;
-      if (url) {
-        playDirectAudio(url, rate, mySeq, clean, onSource);
-      } else {
-        if (onSource) onSource('系統語音 (Web Speech)');
-        speakEnglish(clean, rate);
-      }
+      if (url) playDictAudio(url, rate, mySeq, clean, onSource);
+      else { if (onSource) onSource('系統自然語音'); speakFallback(clean, rate); }
     } catch {
-      if (mySeq === _speechSeq) {
-        if (onSource) onSource('系統離線語音');
-        speakEnglish(clean, rate);
-      }
+      if (mySeq === _speechSeq) { if (onSource) onSource('離線系統語音'); speakFallback(clean, rate); }
     }
   }
 
@@ -635,33 +708,43 @@
     }
   }
 
-  function playDirectAudio(url, rate, mySeq, fallbackWord, onSource) {
+  function playDictAudio(url, rate, mySeq, fallbackWord, onSource) {
     const a = new Audio(url);
     a.setAttribute('playsinline', '');
-    a.playbackRate = Math.max(0.65, Math.min(1.2, rate));
+    a.playbackRate = Math.max(0.7, Math.min(1.2, rate));
     if ('preservesPitch' in a) a.preservesPitch = true;
     if ('webkitPreservesPitch' in a) a.webkitPreservesPitch = true;
-    window._activeAudio = a;
+    window._dictAudio = a;
     a.onplaying = () => {
       if (mySeq !== _speechSeq) { try { a.pause(); } catch {} return; }
-      _lastVoiceStatus = '真人辭典音檔 (Free Dictionary)';
+      _lastVoiceStatus = '真人辭典錄音';
       if (onSource) onSource('🎙️ 真人辭典錄音（已離線快取）');
     };
     a.onerror = () => {
-      if (mySeq === _speechSeq) {
-        if (onSource) onSource('系統語音 (Web Speech)');
-        speakEnglish(fallbackWord, rate);
-      }
+      if (mySeq === _speechSeq) { if (onSource) onSource('系統自然語音'); speakFallback(fallbackWord, rate); }
     };
     const p = a.play();
-    if (p && p.catch) {
-      p.catch(() => {
-        if (mySeq === _speechSeq) {
-          if (onSource) onSource('系統語音 (Web Speech)');
-          speakEnglish(fallbackWord, rate);
-        }
-      });
+    if (p && p.catch) p.catch(() => { if (mySeq === _speechSeq) speakFallback(fallbackWord, rate); });
+  }
+
+  function parseDialogueTurns(text) {
+    if (!text) return [];
+    const regex = /(?:^|\s+)(M[12]?|W[12]?|Man|Woman|Speaker\s*\d?)\s*:\s*/gi;
+    const matches = [...text.matchAll(regex)];
+    if (matches.length < 2) return [];
+    const turns = [];
+    for (let i = 0; i < matches.length; i++) {
+      const m = matches[i];
+      const tag = m[1].toUpperCase();
+      const start = m.index + m[0].length;
+      const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+      const line = text.slice(start, end).trim();
+      if (line) {
+        const gender = tag.startsWith('W') ? 'W' : tag.startsWith('M') ? 'M' : (i % 2 === 0 ? 'W' : 'M');
+        turns.push({ gender, text: line });
+      }
     }
+    return turns;
   }
 
   let audioCtx = null;
@@ -687,7 +770,7 @@
         const g = ctx.createGain();
         o.type = type === 'wrong' ? 'triangle' : 'sine';
         o.frequency.setValueAtTime(f, now + i * 0.08);
-        g.gain.setValueAtTime(0.11, now + i * 0.08);
+        g.gain.setValueAtTime(0.1, now + i * 0.08);
         g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.2);
         o.connect(g);
         g.connect(ctx.destination);
@@ -697,20 +780,16 @@
     } catch {}
   }
 
-  /* -------------------- Vocabulary Interactive Text -------------------- */
+  /* -------------------- Interactive Vocabulary & Passage Formatting -------------------- */
   function lookupWord(raw) {
     const c = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
     if (!c || c.length < 3) return null;
     if (VOCAB[c]) return { key: c, ...VOCAB[c] };
     const stems = [
-      c.replace(/ies$/, 'y'),
-      c.replace(/ied$/, 'y'),
-      c.replace(/es$/, ''),
-      c.replace(/s$/, ''),
-      c.replace(/ed$/, ''),
-      c.replace(/ed$/, 'e'),
-      c.replace(/ing$/, ''),
-      c.replace(/ing$/, 'e')
+      c.replace(/ies$/, 'y'), c.replace(/ied$/, 'y'),
+      c.replace(/es$/, ''), c.replace(/s$/, ''),
+      c.replace(/ed$/, ''), c.replace(/ed$/, 'e'),
+      c.replace(/ing$/, ''), c.replace(/ing$/, 'e')
     ];
     for (const st of stems) {
       if (st.length >= 3 && VOCAB[st]) return { key: st, ...VOCAB[st] };
@@ -718,22 +797,33 @@
     return null;
   }
 
-  function renderInteractiveText(text, highlightEvidence = '') {
+  function renderInteractiveText(text, highlightEvidence = '', activeBlankNum = null) {
     if (!text) return '';
-    if (highlightEvidence && text.includes(highlightEvidence)) {
-      const idx = text.indexOf(highlightEvidence);
-      const before = text.slice(0, idx);
-      const mid = text.slice(idx, idx + highlightEvidence.length);
-      const after = text.slice(idx + highlightEvidence.length);
-      return `${renderInteractiveText(before)}<mark class="evidence-mark">${renderInteractiveText(mid)}</mark>${renderInteractiveText(after)}`;
+    if (highlightEvidence) {
+      let idx = text.indexOf(highlightEvidence);
+      let matchLen = highlightEvidence.length;
+      if (idx === -1) {
+        idx = text.toLowerCase().indexOf(highlightEvidence.toLowerCase());
+      }
+      if (idx !== -1) {
+        const before = text.slice(0, idx);
+        const mid = text.slice(idx, idx + matchLen);
+        const after = text.slice(idx + matchLen);
+        return `${renderInteractiveText(before, '', activeBlankNum)}<mark class="evidence-mark">${renderInteractiveText(mid)}</mark>${renderInteractiveText(after, '', activeBlankNum)}`;
+      }
     }
-    return escapeHtml(text).replace(/([A-Za-z]+(?:['’][A-Za-z]+)?)/g, (m) => {
+    let html = escapeHtml(text).replace(/([A-Za-z]+(?:['’][A-Za-z]+)?)/g, (m) => {
       const e = lookupWord(m);
       return e ? `<span class="word-token ${state.masteredVocab.includes(e.key) ? '' : 'unfamiliar'}" data-lookup="${e.key}">${m}</span>` : m;
     });
+    if (activeBlankNum) {
+      const re = new RegExp(`\\(${activeBlankNum}\\)\\s*_+`, 'g');
+      html = html.replace(re, (m) => `<span class="blank-active">${m}</span>`);
+    }
+    return html;
   }
 
-  /* -------------------- Question Normalization & Sampling -------------------- */
+  /* -------------------- Question Normalization & Deduplicated Sampling -------------------- */
   function normalizeRealItem(raw) {
     const part = String(raw.p);
     const isListening = ['1', '2', '3', '4'].includes(part);
@@ -747,9 +837,12 @@
       weight: tier === 1 ? 45 : tier === 2 ? 65 : 80,
       type: isListening ? 'listening' : 'choice',
       tag: `${PART_LABELS[part] || 'TOEIC'} · ${raw.cat || (raw.d + '分級')}`,
-      prompt: raw.pr || (part === '1' ? 'Look at the picture and select the sentence that best describes it.' : 'Choose the best answer.'),
+      prompt: raw.pr || (part === '1' ? '請看照片並聆聽錄音，選出最符合畫面的敘述。' : 'Choose the best answer.'),
       passage: raw.ps || '',
       audioText: raw.au || '',
+      audioFile: raw.af || '',
+      accentLabel: raw.ac || '',
+      cues: Array.isArray(raw.cues) ? raw.cues : null,
       audioTranslation: raw.atr || '',
       answerTranslation: raw.antr || '',
       zhTranslation: raw.tr || raw.atr || '',
@@ -833,6 +926,7 @@
         skill: 'listening', tier: t[7], weight: t[7] === 1 ? 45 : t[7] === 2 ? 65 : 80, type: 'listening',
         tag: `5000 動態題庫 #${idx + 1} · Part 2 聽力`,
         audioText: rep(t[0]),
+        audioTranslation: repZ(t[1]),
         prompt: '請點擊播放鍵聆聽問句，並選出最適合的回應：',
         zhTranslation: `問句翻譯：「${repZ(t[1])}」`,
         answerTranslation: repZ(t[3]),
@@ -846,6 +940,10 @@
 
   function randomizeQuestion(q) {
     const c = { ...q };
+    // CRITICAL: Keep Part 1 & Part 2 choices in exact studio MP3 order (A/B/C/D) so real human MP3 matches options 100%!
+    if (c.audioFile && (c.part === '1' || c.part === '2')) {
+      return c;
+    }
     if (Array.isArray(c.options) && c.options.length) {
       const items = c.options.map((text, orig) => ({
         text,
@@ -856,26 +954,17 @@
       c.options = sh.map((x) => x.text);
       c.answer = sh.findIndex((x) => x.ok);
       if (Array.isArray(c.choiceNotes)) c.choiceNotes = sh.map((x) => x.note || '');
-      // Keep Part 1 spoken A-D audio strictly synced to the newly shuffled choice order!
-      if (c.part === '1') {
-        c.audioText = c.options.map((opt, idx) => `${LETTERS[idx]}. ${opt}`).join(' ');
-      }
     }
     return c;
   }
 
-  // Group-aware sampler for real MIT Part 1-7 bank
-  function sampleRealQuestions(part = 'all', diff = 'all', count = 6) {
+  function sampleRealQuestions(part = 'all', diff = 'all', count = 6, excludeIds = new Set()) {
     if (!BANK.length) return sampleDynamic(part === '2' ? 'listening' : 'all', count, diff === '400' ? 1 : diff === '600' ? 2 : 3);
-    const seen = new Set([...state.seenQuestions, ..._recentPt]);
-    let pool = BANK.filter((q) => (part === 'all' || q.p === String(part)) && (diff === 'all' || q.d === String(diff)));
-    if (!pool.length) pool = BANK.filter((q) => part === 'all' || q.p === String(part));
-    if (!pool.length) pool = BANK;
+    let pool = BANK.filter((q) => !excludeIds.has(q.id) && (part === 'all' || q.p === String(part)) && (diff === 'all' || q.d === String(diff)));
+    if (pool.length < count) pool = BANK.filter((q) => !excludeIds.has(q.id) && (part === 'all' || q.p === String(part)));
+    if (!pool.length) pool = BANK.filter((q) => !excludeIds.has(q.id));
 
-    const unseen = pool.filter((q) => !seen.has(q.id));
-    const ordered = [...shuffle(unseen), ...shuffle(pool.filter((q) => seen.has(q.id)))];
-
-    // If Part 3, 4, 6, or 7, preserve cohesive passage/dialogue groups!
+    // Preserve cohesive groups for Part 3, 4, 6, 7 (and prioritize evidence-annotated Part 7 groups!)
     if (['3', '4', '6', '7'].includes(String(part))) {
       const groupMap = new Map();
       for (const q of pool) {
@@ -885,15 +974,19 @@
       }
       const groupList = [...groupMap.values()];
       const hasEv = (g) => g.some((q) => Boolean(q.ev));
-      const unseenEv = shuffle(groupList.filter((g) => hasEv(g) && g.some((q) => !seen.has(q.id))));
-      const unseenRest = shuffle(groupList.filter((g) => !hasEv(g) && g.some((q) => !seen.has(q.id))));
-      const seenEv = shuffle(groupList.filter((g) => hasEv(g) && g.every((q) => seen.has(q.id))));
-      const seenRest = shuffle(groupList.filter((g) => !hasEv(g) && g.every((q) => seen.has(q.id))));
+      const isUnseen = (g) => g.some((q) => !seenSet.has(q.id) && !_recentPt.has(q.id));
+      const orderedGroups = [
+        ...shuffle(groupList.filter((g) => hasEv(g) && isUnseen(g))),
+        ...shuffle(groupList.filter((g) => !hasEv(g) && isUnseen(g))),
+        ...shuffle(groupList.filter((g) => hasEv(g) && !isUnseen(g))),
+        ...shuffle(groupList.filter((g) => !hasEv(g) && !isUnseen(g)))
+      ];
       const out = [];
-      for (const grp of [...unseenEv, ...unseenRest, ...seenEv, ...seenRest]) {
+      for (const grp of orderedGroups) {
         if (out.length >= count) break;
         const sorted = [...grp].sort((a, b) => a.id.localeCompare(b.id));
         for (const item of sorted) {
+          excludeIds.add(item.id);
           out.push(randomizeQuestion(normalizeRealItem(item)));
           if (out.length >= count && !['3', '4', '6'].includes(String(part))) break;
         }
@@ -901,20 +994,18 @@
       return out;
     }
 
+    const unseen = shuffle(pool.filter((q) => !seenSet.has(q.id) && !_recentPt.has(q.id)));
+    const seen = shuffle(pool.filter((q) => seenSet.has(q.id) || _recentPt.has(q.id)));
     const picked = [];
-    const used = new Set();
-    for (const item of ordered) {
+    for (const item of [...unseen, ...seen]) {
       if (picked.length >= count) break;
-      if (!used.has(item.id)) {
-        used.add(item.id);
-        picked.push(randomizeQuestion(normalizeRealItem(item)));
-      }
+      excludeIds.add(item.id);
+      picked.push(randomizeQuestion(normalizeRealItem(item)));
     }
     return picked;
   }
 
   function sampleDynamic(filter = 'all', count = 10, maxTier = 3) {
-    const seen = new Set([...state.seenQuestions, ..._recentPt]);
     const out = [];
     const ids = new Set();
     const rs = filter === 'listening' ? 4000 : 0;
@@ -922,7 +1013,7 @@
     for (const allowSeen of [false, true]) {
       for (let t = 0; out.length < count && t < 400; t++) {
         const q = getDynamicQuestionByIndex(rs + Math.floor(Math.random() * span));
-        if (!ids.has(q.id) && (allowSeen || !seen.has(q.id)) && q.tier <= maxTier) {
+        if (!ids.has(q.id) && (allowSeen || (!seenSet.has(q.id) && !_recentPt.has(q.id))) && q.tier <= maxTier) {
           out.push(randomizeQuestion(q));
           ids.add(q.id);
         }
@@ -932,21 +1023,19 @@
   }
 
   function buildPlacementSet() {
-    // 12 questions: 6 Listening (Part 1, 2, 3, 4 across 400/600/800) + 6 Reading (Part 5, 6, 7 across 400/600/800)
-    if (!BANK.length) {
-      return [...sampleDynamic('listening', 6, 3), ...sampleDynamic('grammar', 6, 3)];
-    }
+    if (!BANK.length) return [...sampleDynamic('listening', 6, 3), ...sampleDynamic('grammar', 6, 3)];
+    const ex = new Set();
     const sel = [
-      ...sampleRealQuestions('1', '400', 1),
-      ...sampleRealQuestions('2', '400', 1),
-      ...sampleRealQuestions('2', '600', 2),
-      ...sampleRealQuestions('3', '600', 1).slice(0, 1),
-      ...sampleRealQuestions('4', '800', 1).slice(0, 1),
-      ...sampleRealQuestions('5', '400', 2),
-      ...sampleRealQuestions('5', '600', 1),
-      ...sampleRealQuestions('5', '800', 1),
-      ...sampleRealQuestions('6', '600', 1).slice(0, 1),
-      ...sampleRealQuestions('7', '800', 1).slice(0, 1)
+      ...sampleRealQuestions('1', '400', 1, ex),
+      ...sampleRealQuestions('2', '400', 1, ex),
+      ...sampleRealQuestions('2', '600', 2, ex),
+      ...sampleRealQuestions('3', '600', 1, ex).slice(0, 1),
+      ...sampleRealQuestions('4', '800', 1, ex).slice(0, 1),
+      ...sampleRealQuestions('5', '400', 2, ex),
+      ...sampleRealQuestions('5', '600', 1, ex),
+      ...sampleRealQuestions('5', '800', 1, ex),
+      ...sampleRealQuestions('6', '600', 1, ex).slice(0, 1),
+      ...sampleRealQuestions('7', '800', 1, ex).slice(0, 1)
     ].slice(0, 12);
     sel.forEach((q) => _recentPt.add(q.id));
     if (_recentPt.size > 300) _recentPt.clear();
@@ -954,25 +1043,29 @@
   }
 
   function buildMiniMockSet() {
-    // 20-question authentic balanced Part 1-7 mini mock (10 Listening + 10 Reading)
+    const ex = new Set();
     return [
-      ...sampleRealQuestions('1', 'all', 2),
-      ...sampleRealQuestions('2', 'all', 2),
-      ...sampleRealQuestions('3', 'all', 3).slice(0, 3),
-      ...sampleRealQuestions('4', 'all', 3).slice(0, 3),
-      ...sampleRealQuestions('5', 'all', 4),
-      ...sampleRealQuestions('6', 'all', 3).slice(0, 3),
-      ...sampleRealQuestions('7', 'all', 3).slice(0, 3)
+      ...sampleRealQuestions('1', 'all', 2, ex),
+      ...sampleRealQuestions('2', 'all', 2, ex),
+      ...sampleRealQuestions('3', 'all', 3, ex).slice(0, 3),
+      ...sampleRealQuestions('4', 'all', 3, ex).slice(0, 3),
+      ...sampleRealQuestions('5', 'all', 3, ex),
+      ...sampleRealQuestions('6', 'all', 4, ex).slice(0, 4),
+      ...sampleRealQuestions('7', 'all', 3, ex).slice(0, 3)
     ];
   }
 
   /* -------------------- Progression & Quests -------------------- */
-  const isUnitOpen = (i) => i === 0 || (state.placementScore || 0) >= UNITS[i].min || state.passedUnitExams.includes(UNITS[i - 1].id);
+  const isUnitOpen = (i) => i === 0 || (Number(state.placementScore) || 0) >= UNITS[i].min || state.passedUnitExams.includes(UNITS[i - 1].id);
   const isExamReady = (i) => isUnitOpen(i) && UNITS[i].lessons.every((l) => state.completedLessons.includes(l.id));
   const isLessonOpen = (u, l) => isUnitOpen(u) && (l === 0 || state.completedLessons.includes(UNITS[u].lessons[l - 1].id) || state.completedLessons.includes(UNITS[u].lessons[l].id));
-  const estScore = () => state.hasTakenPlacement
-    ? Math.min(990, Math.round((state.placementScore + state.completedLessons.length * 12 + state.legendaryLessons.length * 10) / 5) * 5)
-    : Math.min(990, 420 + state.completedLessons.length * 20);
+  const estScore = () => {
+    const base = Number(state.placementScore);
+    if (state.hasTakenPlacement && Number.isFinite(base) && base > 0) {
+      return Math.min(990, Math.round((base + state.completedLessons.length * 12 + state.legendaryLessons.length * 10) / 5) * 5);
+    }
+    return Math.min(990, 420 + state.completedLessons.length * 20);
+  };
   const dailyQuests = () => [
     ['dq_xp', '今日獲得 50 XP', state.todayXp, 50, 30],
     ['dq_lesson', '完成 1 個多益關卡或刷題', state.todayLessons, 1, 25],
@@ -989,7 +1082,7 @@
     $('stat-hearts').textContent = h;
     $('lesson-hearts').textContent = h;
     $('max-pill').classList.toggle('hidden', !state.isMaxMember);
-    $('header-est-score').textContent = state.hasTakenPlacement ? `預估 ${estScore()} 分` : '測多益幾分';
+    $('header-est-score').textContent = state.hasTakenPlacement ? `${estScore()} 分` : '測多益幾分';
 
     const mCount = state.mistakes.length;
     $('mistake-badge').textContent = mCount;
@@ -1014,7 +1107,6 @@
       $('boost-banner-mini').classList.add('hidden');
     }
 
-    // Show iOS Home Screen install banner if on iOS Safari and not yet installed
     const showInstall = !IS_STANDALONE && !state.dismissedIosBanner && (IS_IOS || window.innerWidth < 680);
     $('ios-install-wrap').classList.toggle('hidden', !showInstall);
   }
@@ -1029,9 +1121,7 @@
   /* -------------------- View 1: Learn Path -------------------- */
   function renderLearn() {
     const c = $('view-learn');
-    const offlinePill = swReady
-      ? '<span class="pill pill-score">✓ 離線可用</span>'
-      : '<span class="pill pill-muted">載入快取中</span>';
+    const mp3Count = BANK.filter((q) => q.af).length;
     c.innerHTML = `
       <div class="card stack-md">
         <div class="row-between" style="flex-wrap:wrap;gap:12px">
@@ -1039,12 +1129,12 @@
             <div class="row-wrap">
               <span class="pill pill-score">目標 ${state.targetScore} 分</span>
               <span class="pill pill-sky">${state.hasTakenPlacement ? `預估 ${estScore()} 分` : '尚未定級'}</span>
-              <span class="pill pill-muted">${ACCENTS[state.accent]?.label || '🇺🇸 美音'}</span>
-              ${offlinePill}
+              <span class="pill pill-amber">🎙️ 真人神經網路聽力 (${mp3Count}題)</span>
+              ${swReady ? '<span class="pill pill-score">✓ 離線可用</span>' : ''}
             </div>
             <h1 class="t-xl fw-black" style="margin:4px 0 0">Part 1–7 多益全真闖關</h1>
             <p class="t-xs c-muted" style="margin:0">
-              已刷 <b>${state.seenQuestions.length}</b> / ${totalBankCount().toLocaleString()} 題（含 ${BANK.length.toLocaleString()} 題開源真題模擬＋5,000 動態題）
+              已刷 <b>${state.seenQuestions.length}</b> / ${totalBankCount().toLocaleString()} 題（${BANK.length.toLocaleString()} 題開源真題模擬＋5,000 動態題）
             </p>
           </div>
           <div class="row-wrap">
@@ -1066,7 +1156,7 @@
                 <h2>${u.title}</h2>
                 <p>${u.sub}</p>
               </div>
-              <button data-g="${ui}" class="gb-btn btn btn-xs" style="background:rgba(255,255,255,.22);color:#fff" type="button">📖 文法指南</button>
+              <button data-g="${ui}" class="gb-btn btn btn-xs" style="background:rgba(255,255,255,.22);color:#fff" type="button">📖 指南</button>
             </div>
             <div class="node-path">
               ${u.lessons.map((l, li) => {
@@ -1122,7 +1212,7 @@
     b.innerHTML = `
       ${u.guide.g.map(([t, d]) => `<div class="box-muted"><div class="fw-black t-sm">${escapeHtml(t)}</div><p class="t-xs c-muted" style="margin:4px 0 0">${escapeHtml(d)}</p></div>`).join('')}
       <div class="stack-xs">
-        <div class="t-xs fw-black c-muted">核心高頻單字（點擊發音）</div>
+        <div class="t-xs fw-black c-muted">核心高頻單字（點擊聽真人發音）</div>
         ${u.guide.v.filter((k) => VOCAB[k]).map((k) => {
           const v = VOCAB[k];
           return `<button data-sp="${k}" class="gsp card card-tight row-between" style="text-align:left;width:100%" type="button">
@@ -1134,11 +1224,11 @@
           </button>`;
         }).join('')}
       </div>`;
-    b.querySelectorAll('.gsp').forEach((x) => (x.onclick = () => speakWord(x.dataset.sp, 0.96)));
-    $('guidebook-modal').classList.remove('hidden');
+    b.querySelectorAll('.gsp').forEach((x) => (x.onclick = () => speakWord(x.dataset.sp, 0.98)));
+    showModal('guidebook-modal');
   }
 
-  /* -------------------- View 2: Practice Center (All Parts + Vocab Flashcards + Mistakes + Roleplay + Sources) -------------------- */
+  /* -------------------- View 2: Practice Center -------------------- */
   function renderReview() {
     const c = $('view-review');
     const sub = state.practiceSubTab || 'drill';
@@ -1163,7 +1253,7 @@
               <h2 class="t-lg fw-black" style="margin:0">自由篩選多益真題模擬</h2>
               <span class="pill pill-sky">MIT 開源 ${BANK.length.toLocaleString()} 題</span>
             </div>
-            <p class="t-xs c-muted" style="margin:4px 0 0">優先抽取未做過的新題；Part 3/4/6/7 自動保留完整題組與雙聲道音檔。</p>
+            <p class="t-xs c-muted" style="margin:4px 0 0">Part 1–4 全面採用高音質美/英/澳/加真人神經網路錄音 MP3；Part 7 優先提供證據句精解。</p>
           </div>
           <div class="stack-xs">
             <div class="t-xs fw-black c-muted">選擇題型 Part</div>
@@ -1182,12 +1272,12 @@
         <div class="grid-2">
           <div class="card stack-sm">
             <div class="row-between"><span class="fw-black t-md">⏱️ 20 題全真迷你模考</span><span class="pill pill-amber">Part 1–7</span></div>
-            <p class="t-xs c-muted" style="margin:0">完整模擬 10 題聽力（P1–P4）＋10 題閱讀（P5–P7），結束後自動產出聽讀分項分析。</p>
+            <p class="t-xs c-muted" style="margin:0">完整模擬 10 題真人聽力（P1–P4）＋10 題閱讀（P5–P7），結束後產出聽讀診斷。</p>
             <button id="start-mini-mock" class="btn btn-3d btn-indigo btn-full btn-sm" type="button">開始 20 題計時模考</button>
           </div>
           <div class="card stack-sm">
             <div class="row-between"><span class="fw-black t-md">♾️ 5,000 動態零重複題庫</span><span class="pill pill-score">無限刷</span></div>
-            <p class="t-xs c-muted" style="margin:0">針對高頻商務文法、必考字彙與 Part 2 聽力應答進行大量自動化抽題訓練。</p>
+            <p class="t-xs c-muted" style="margin:0">針對高頻商務文法、必考字彙與 Part 2 應答進行海量不重複訓練。</p>
             <div class="row" style="gap:8px">
               <button id="dyn-mix" class="btn btn-3d btn-amber-soft btn-sm" style="flex:1" type="button">混合 10 題</button>
               <button id="dyn-lis" class="btn btn-3d btn-sky btn-sm" style="flex:1" type="button">聽力 10 題</button>
@@ -1202,7 +1292,7 @@
         </div>`;
       }
       body += !state.mistakes.length
-        ? `<div class="card" style="text-align:center;padding:36px 20px"><div style="font-size:40px">🎉</div><h2 class="t-lg fw-black" style="margin:8px 0 4px">目前沒有錯題！</h2><p class="t-sm c-muted" style="margin:0">刷題答錯的題目會自動收錄在這裡，隨時可進行消除特訓。</p></div>`
+        ? `<div class="card" style="text-align:center;padding:36px 20px"><div style="font-size:40px">🎉</div><h2 class="t-lg fw-black" style="margin:8px 0 4px">目前沒有錯題！</h2><p class="t-sm c-muted" style="margin:0">刷題答錯的題目會自動收錄於此，隨時可進行消除特訓。</p></div>`
         : `<div class="row-between"><span class="t-sm fw-black c-muted">共 ${state.mistakes.length} 題待複習</span><button id="md-btn" class="btn btn-3d btn-green btn-sm" type="button">🔥 錯題消除特訓</button></div>
            <div class="stack-sm">${state.mistakes.map((m, i) => `
              <div class="card card-tight stack-xs">
@@ -1230,23 +1320,23 @@
           return `<div class="card" style="text-align:center;padding:28px"><div class="t-sm fw-bold c-muted">找不到符合「${escapeHtml(state.vocabQuery)}」的單字</div></div>`;
         }
         return `<div class="grid-2">
-            ${entries.slice(0, 80).map(([k, v]) => {
-              const m = state.masteredVocab.includes(k);
-              return `
-                <div class="card card-tight row-between" style="align-items:flex-start;border-color:${m ? 'var(--green-border)' : 'var(--border)'}">
-                  <div style="min-width:0">
-                    <div><span class="fw-black t-md">${escapeHtml(k)}</span> <span class="t-xs mono c-dim">${escapeHtml(v.ipa || '')}</span></div>
-                    <div class="t-xs fw-black c-green" style="margin-top:2px">${escapeHtml(v.pos)} ${escapeHtml(v.zh)}</div>
-                    ${v.tip ? `<div class="t-xs c-muted" style="margin-top:3px">${escapeHtml(v.tip)}</div>` : ''}
-                  </div>
-                  <div class="stack-xs" style="flex-shrink:0">
-                    <button data-vs="${escapeHtml(k)}" class="vs-b btn btn-xs btn-sky" type="button" aria-label="播放發音">🔊</button>
-                    <button data-vm="${escapeHtml(k)}" class="vm-b btn btn-xs ${m ? 'btn-green' : 'btn-slate'}" type="button">${m ? '已熟' : '標記'}</button>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>
-          ${entries.length > 80 ? `<div class="t-xs c-dim" style="text-align:center;margin-top:8px">顯示前 80 筆（共 ${entries.length} 筆），請輸入關鍵字篩選或點「🃏 閃卡背單字」隨機複習。</div>` : ''}`;
+          ${entries.slice(0, 80).map(([k, v]) => {
+            const m = state.masteredVocab.includes(k);
+            return `
+              <div class="card card-tight row-between" style="align-items:flex-start;border-color:${m ? 'var(--green-border)' : 'var(--border)'}">
+                <div style="min-width:0">
+                  <div><span class="fw-black t-md">${escapeHtml(k)}</span> <span class="t-xs mono c-dim">${escapeHtml(v.ipa || '')}</span></div>
+                  <div class="t-xs fw-black c-green" style="margin-top:2px">${escapeHtml(v.pos)} ${escapeHtml(v.zh)}</div>
+                  ${v.tip ? `<div class="t-xs c-muted" style="margin-top:3px">${escapeHtml(v.tip)}</div>` : ''}
+                </div>
+                <div class="stack-xs" style="flex-shrink:0">
+                  <button data-vs="${escapeHtml(k)}" class="vs-b btn btn-xs btn-sky" type="button" aria-label="播放發音">🔊</button>
+                  <button data-vm="${escapeHtml(k)}" class="vm-b btn btn-xs ${m ? 'btn-green' : 'btn-slate'}" type="button">${m ? '已熟' : '標記'}</button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+        ${entries.length > 80 ? `<div class="t-xs c-dim" style="text-align:center;margin-top:8px">顯示前 80 筆（共 ${entries.length} 筆），請輸入關鍵字篩選或點「🃏 閃卡背單字」。</div>` : ''}`;
       };
 
       if (flashcardState) {
@@ -1282,7 +1372,7 @@
           <div class="card card-tight stack-sm">
             <div class="row" style="gap:8px">
               <input id="vocab-search" class="input" type="search" autocomplete="off" value="${escapeHtml(state.vocabQuery)}" placeholder="搜尋英文單字或中文釋義（共 ${Object.keys(VOCAB).length} 字）..." />
-              <button id="start-flashcards" class="btn btn-3d btn-indigo btn-sm" style="flex-shrink:0" type="button">🃏 閃卡背單字</button>
+              <button id="start-flashcards" class="btn btn-3d btn-indigo btn-sm" style="flex-shrink:0" type="button">🃏 閃卡</button>
             </div>
             <div class="row-wrap">
               <button data-vf="all" class="vf-b chip ${state.vocabFilter === 'all' ? 'active' : ''}" type="button">全部 (${Object.keys(VOCAB).length})</button>
@@ -1304,18 +1394,18 @@
     } else {
       body = `
         <div class="card stack-sm">
-          <h2 class="t-md fw-black" style="margin:0">✅ 本 App 整合之免費合法開源題庫與語音</h2>
+          <h2 class="t-md fw-black" style="margin:0">✅ 免費開源題庫與真人語音來源</h2>
           <div class="box-green t-xs">
             <b>1. TOEIC Question Ocean（MIT License）</b><br />
-            已整合 <b>${BANK.length.toLocaleString()} 題</b>涵蓋 Part 1–7 人工審校模擬題、25 張合法授權實景照片（含 Pexels 授權出處）、159 題閱讀證據句與誘答解析，以及 360+ 核心多益字彙。
+            完整整合 <b>${BANK.length.toLocaleString()} 題</b> Part 1–7 人工審校模擬題、25 張實景照片、159 題閱讀證據句與誘答解析，及 427 個核心字彙。
           </div>
           <div class="box-sky t-xs">
-            <b>2. 內建 5,000+ 零重複動態題庫</b><br />
-            針對高頻 Part 5 詞性文法、商務字彙與 Part 2 聽力應答提供無上限組合抽題。
+            <b>2. 189 段高音質神經網路真人錄音 MP3（美/英/澳/加＋男女雙聲道）</b><br />
+            Part 1–4 全部 302 題皆配對真實 MP3 音檔，支援時間軸拉霸、單句重播、倍速不變調與 Service Worker 離線快取。
           </div>
           <div class="box-amber t-xs">
-            <b>3. 雙引擎語音（真人辭典音檔 ＋ iOS 四國多口音男女雙聲道）</b><br />
-            單字查詞自動串接免費開源 <b>Free Dictionary API</b> 真人錄音並離線快取；長篇 Part 1–4 聽力採用專為 iPhone Safari 優化的同步分段多語者引擎（美/英/澳/加＋男女聲分軌）。
+            <b>3. Free Dictionary API 真人單字錄音 ＋ 5,000 動態零重複題庫</b><br />
+            單字點擊自動播放真人辭典發音並快取離線使用。
           </div>
         </div>
         <div class="card stack-xs">
@@ -1352,15 +1442,15 @@
     if ($('md-btn')) $('md-btn').onclick = startMistakeDrill;
     c.querySelectorAll('.srp').forEach((b) => (b.onclick = () => startRoleplay(Number(b.dataset.rp))));
 
-    // Vocab bindings (updates ONLY #vocab-grid-wrap so iOS Safari keyboard & Zhuyin IME never flicker!)
     const bindVocabGridButtons = () => {
       const wrap = $('vocab-grid-wrap');
       if (!wrap) return;
-      wrap.querySelectorAll('.vs-b').forEach((b) => (b.onclick = () => speakWord(b.dataset.vs, 0.96)));
+      wrap.querySelectorAll('.vs-b').forEach((b) => (b.onclick = () => speakWord(b.dataset.vs, 0.98)));
       wrap.querySelectorAll('.vm-b').forEach((b) => (b.onclick = () => {
         const w = b.dataset.vm;
         state.masteredVocab = state.masteredVocab.includes(w) ? state.masteredVocab.filter((x) => x !== w) : [...state.masteredVocab, w];
-        save(); renderReview();
+        save();
+        if (typeof c._renderVocabGrid === 'function') { wrap.innerHTML = c._renderVocabGrid(); bindVocabGridButtons(); }
       }));
     };
     bindVocabGridButtons();
@@ -1368,10 +1458,7 @@
       $('vocab-search').oninput = (e) => {
         state.vocabQuery = e.target.value;
         const wrap = $('vocab-grid-wrap');
-        if (wrap && typeof c._renderVocabGrid === 'function') {
-          wrap.innerHTML = c._renderVocabGrid();
-          bindVocabGridButtons();
-        }
+        if (wrap && typeof c._renderVocabGrid === 'function') { wrap.innerHTML = c._renderVocabGrid(); bindVocabGridButtons(); }
       };
     }
     c.querySelectorAll('.vf-b').forEach((b) => (b.onclick = () => { state.vocabFilter = b.dataset.vf; save(); renderReview(); }));
@@ -1380,15 +1467,15 @@
         const pool = Object.entries(VOCAB).filter(([k]) => state.vocabFilter === 'mastered' ? state.masteredVocab.includes(k) : state.vocabFilter === 'unfamiliar' ? !state.masteredVocab.includes(k) : true);
         flashcardState = { list: shuffle(pool), idx: 0, flipped: false };
         renderReview();
-        if (flashcardState.list[0]) speakWord(flashcardState.list[0][0], 0.96);
+        if (flashcardState.list[0]) speakWord(flashcardState.list[0][0], 0.98);
       };
     }
     if (flashcardState) {
       if ($('fc-exit')) $('fc-exit').onclick = () => { stopAllAudio(); flashcardState = null; renderReview(); };
       if ($('fc-card')) $('fc-card').onclick = () => { flashcardState.flipped = !flashcardState.flipped; renderReview(); };
       const cur = flashcardState.list[flashcardState.idx];
-      if (cur && $('fc-speak')) $('fc-speak').onclick = () => speakWord(cur[0], 0.96);
-      if (cur && $('fc-slow')) $('fc-slow').onclick = () => speakWord(cur[0], 0.65);
+      if (cur && $('fc-speak')) $('fc-speak').onclick = () => speakWord(cur[0], 0.98);
+      if (cur && $('fc-slow')) $('fc-slow').onclick = () => speakWord(cur[0], 0.72);
       if (cur && $('fc-master')) $('fc-master').onclick = () => {
         const w = cur[0];
         state.masteredVocab = state.masteredVocab.includes(w) ? state.masteredVocab.filter((x) => x !== w) : [...state.masteredVocab, w];
@@ -1397,12 +1484,12 @@
       if ($('fc-prev')) $('fc-prev').onclick = () => {
         flashcardState.idx = (flashcardState.idx - 1 + flashcardState.list.length) % flashcardState.list.length;
         flashcardState.flipped = false; renderReview();
-        speakWord(flashcardState.list[flashcardState.idx][0], 0.96);
+        speakWord(flashcardState.list[flashcardState.idx][0], 0.98);
       };
       if ($('fc-next')) $('fc-next').onclick = () => {
         flashcardState.idx = (flashcardState.idx + 1) % flashcardState.list.length;
         flashcardState.flipped = false; renderReview();
-        speakWord(flashcardState.list[flashcardState.idx][0], 0.96);
+        speakWord(flashcardState.list[flashcardState.idx][0], 0.98);
       };
     }
   }
@@ -1469,7 +1556,7 @@
 
   function renderStats() {
     const c = $('view-stats');
-    const av = pickBestVoice(resolveAccent());
+    const sampleP3 = BANK.find((q) => q.p === '3' && q.af);
     c.innerHTML = `
       <div class="card row-between" style="flex-wrap:wrap">
         <div>
@@ -1483,10 +1570,13 @@
       <div class="card stack-sm">
         <div class="row-between">
           <div>
-            <div class="fw-black t-sm">📲 iOS 主畫面 App 與離線模式</div>
-            <div class="t-xs c-muted">${IS_STANDALONE ? '已於主畫面獨立 App 模式執行 ✓' : '可加到 iPhone 主畫面全螢幕使用'} · 離線快取：${swReady ? '已就緒 ✓' : '準備中'}</div>
+            <div class="fw-black t-sm">📲 iOS 主畫面 App 與離線音檔包</div>
+            <div class="t-xs c-muted">${IS_STANDALONE ? '已於主畫面獨立 App 模式執行 ✓' : '可加到 iPhone 主畫面全螢幕使用'} · 離線核心：${swReady ? '已就緒 ✓' : '準備中'}</div>
           </div>
-          <button id="st-ios-guide" class="btn btn-outline btn-xs" type="button">安裝教學</button>
+          <div class="row" style="gap:6px">
+            <button id="st-precache" class="btn btn-sky btn-xs" type="button">📥 離線下載</button>
+            <button id="st-ios-guide" class="btn btn-outline btn-xs" type="button">教學</button>
+          </div>
         </div>
         <hr class="divider" />
         <div class="row-between">
@@ -1498,7 +1588,7 @@
           <button id="st-bp1" class="btn btn-sm ${state.blindPart1 ? 'btn-green' : 'btn-slate'}" type="button">${state.blindPart1 ? '盲聽中 ✓' : '顯示文字'}</button>
         </div>
         <div class="row-between">
-          <div><div class="fw-black t-sm">🎧 Part 2 應答盲聽模式</div><div class="t-xs c-muted">搭配「問句＋ABC選項」練真實考場聽力</div></div>
+          <div><div class="fw-black t-sm">🎧 Part 2 應答盲聽模式</div><div class="t-xs c-muted">作答前隱藏 ABC 選項文字，專練真實考場聽力</div></div>
           <button id="st-bp2" class="btn btn-sm ${state.blindPart2 ? 'btn-green' : 'btn-slate'}" type="button">${state.blindPart2 ? '盲聽中 ✓' : '顯示文字'}</button>
         </div>
       </div>
@@ -1511,16 +1601,16 @@
       <div class="card stack-sm">
         <div class="row-between" style="flex-wrap:wrap">
           <div>
-            <div class="fw-black t-sm">🔊 發音引擎與四國口音設定</div>
-            <div id="voice-diag" class="t-xs c-muted">裝置：${IS_IOS ? 'iPhone/iPad (同步多聲道)' : '桌面瀏覽器'} · 語音：${av ? av.name : '系統預設'} · ${_lastVoiceStatus}</div>
+            <div class="fw-black t-sm">🎙️ 真人錄音測試與備援口音</div>
+            <div id="voice-diag" class="t-xs c-muted">${getVoiceDiagText()}</div>
           </div>
           <div class="row" style="gap:6px">
-            <button id="tv1" class="btn btn-3d btn-sky btn-xs" type="button">🔊 1.0x 測試</button>
-            <button id="tv-dlg" class="btn btn-3d btn-indigo btn-xs" type="button">👥 雙聲道測試</button>
+            ${sampleP3 ? '<button id="tv-mp3" class="btn btn-3d btn-green btn-xs" type="button">🎙️ 試聽真人對話</button>' : ''}
+            <button id="tv-stop" class="btn btn-outline btn-xs" type="button">⏹ 停止</button>
           </div>
         </div>
         <div class="row-wrap">${Object.entries(ACCENTS).map(([k, v]) => `<button data-ac="${k}" class="ac-b chip ${state.accent === k ? 'active' : ''}" type="button">${v.label}</button>`).join('')}</div>
-        <div class="box-amber t-xs">💡 iPhone 請關閉左側靜音開關（勿露橘色）。單字發音會優先使用免費真人辭典錄音，離線時自動切換 iOS 原生語音。</div>
+        <div class="box-green t-xs">✅ Part 1–4 已全面升級為 <b>189 段高音質真人神經網路錄音 MP3</b>（美/英/澳/加＋真實男女聲對話），不再使用機械感語音！</div>
       </div>
 
       <div class="card stack-sm">
@@ -1537,14 +1627,30 @@
       <div style="text-align:center;padding-bottom:6px"><button id="open-rst" class="btn btn-ghost btn-xs c-muted" style="text-decoration:underline" type="button">重設所有學習進度</button></div>`;
 
     $('rt-pt').onclick = startPlacement;
-    $('st-ios-guide').onclick = () => $('ios-guide-modal').classList.remove('hidden');
+    $('st-ios-guide').onclick = () => showModal('ios-guide-modal');
+    $('st-precache').onclick = () => {
+      if (!navigator.serviceWorker?.controller) return toast('請稍候離線核心啟動後再試');
+      const urls = [...new Set([...BANK.filter((q) => q.img).map((q) => `./${q.img}`), ...BANK.filter((q) => q.af).map((q) => `./${q.af}`)])];
+      navigator.serviceWorker.controller.postMessage({ type: 'PRECACHE_URLS', urls });
+      toast(`已在背景下載 ${urls.length} 個圖片與真人音檔供離線使用！`);
+    };
     $('st-dark').onclick = () => { state.darkMode = !state.darkMode; applyTheme(); save(); renderStats(); };
     $('st-bp1').onclick = () => { state.blindPart1 = !state.blindPart1; save(); renderStats(); };
     $('st-bp2').onclick = () => { state.blindPart2 = !state.blindPart2; save(); renderStats(); };
     c.querySelectorAll('.tg-b').forEach((b) => (b.onclick = () => { state.targetScore = Number(b.dataset.tg); save(); toast(`目標已更新為 ${state.targetScore} 分`); renderStats(); }));
-    $('tv1').onclick = () => { speakEnglish('Good morning! Welcome to your TOEIC listening practice.', 0.96); setTimeout(() => { if ($('voice-diag')) renderStats(); }, 450); };
-    $('tv-dlg').onclick = () => { speakEnglish('W: Excuse me, has the quarterly meeting started yet? M: Not yet, it was moved to Conference Room B.', 0.96); };
-    c.querySelectorAll('.ac-b').forEach((b) => (b.onclick = () => { state.accent = b.dataset.ac; save(); speakEnglish('Welcome to TOEIC Lingo Max.', 0.96); renderStats(); }));
+    if ($('tv-mp3') && sampleP3) {
+      $('tv-mp3').onclick = () => {
+        playStudioMp3(sampleP3.af, 0, null, sampleP3.cues);
+        const d = $('voice-diag'); if (d) d.textContent = getVoiceDiagText();
+      };
+    }
+    $('tv-stop').onclick = stopAllAudio;
+    c.querySelectorAll('.ac-b').forEach((b) => (b.onclick = () => {
+      state.accent = b.dataset.ac; save();
+      c.querySelectorAll('.ac-b').forEach((x) => x.classList.toggle('active', x.dataset.ac === state.accent));
+      const d = $('voice-diag'); if (d) d.textContent = getVoiceDiagText();
+      toast(`備援口音已切換為 ${ACCENTS[state.accent].label}`);
+    }));
     $('exp-b').onclick = async () => {
       const json = JSON.stringify(state);
       try {
@@ -1559,10 +1665,10 @@
     $('imp-ok').onclick = () => {
       try {
         const p = JSON.parse($('imp-txt').value.trim());
-        state = { ...DEF, ...p }; applyTheme(); save(); renderTab(); toast('進度還原成功 🎉');
+        state = { ...DEF, ...p }; seenSet = new Set(state.seenQuestions || []); applyTheme(); save(); renderTab(); toast('進度還原成功 🎉');
       } catch { toast('備份碼格式錯誤'); }
     };
-    $('open-rst').onclick = () => $('reset-modal').classList.remove('hidden');
+    $('open-rst').onclick = () => showModal('reset-modal');
   }
 
   /* -------------------- Lesson & Exam Runner -------------------- */
@@ -1584,30 +1690,22 @@
   function launch(cfg) {
     if (!cfg.questions || !cfg.questions.length) return toast('此篩選條件目前無題目');
     if (!state.isMaxMember && state.hearts <= 0 && !['placement', 'unit_exam', 'mock'].includes(cfg.mode)) {
-      $('hearts-modal').classList.remove('hidden');
+      showModal('hearts-modal');
       return;
     }
+    stopAllAudio();
     session = {
       ...cfg,
       qIndex: 0,
       correctCount: 0,
-      lCorrect: 0,
-      lTotal: 0,
-      rCorrect: 0,
-      rTotal: 0,
-      combo: 0,
-      maxCombo: 0,
-      checked: false,
-      isCorrect: false,
-      selectedOption: null,
-      revealZh: false,
-      revealBlind: false,
-      finished: false,
-      audioRate: 0.96
+      lCorrect: 0, lTotal: 0, rCorrect: 0, rTotal: 0,
+      lPts: 0, lMax: 0, rPts: 0, rMax: 0,
+      combo: 0, maxCombo: 0,
+      checked: false, isCorrect: false, selectedOption: null,
+      revealZh: false, revealBlind: false, finished: false
     };
     $('replay-session-btn').classList.add('hidden');
-    $('lesson-overlay').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
+    showModal('lesson-overlay');
     startTimer();
     renderQuestion();
   }
@@ -1615,8 +1713,8 @@
   const startPlacement = () => {
     state.hasDismissedOnboarding = true;
     save();
-    $('placement-intro-modal').classList.add('hidden');
-    launch({ mode: 'placement', title: '12 題全真多益定級測驗', questions: buildPlacementSet(), xpReward: 80, lPts: 0, rPts: 0, replay: startPlacement });
+    hideModal('placement-intro-modal');
+    launch({ mode: 'placement', title: '12 題全真多益定級測驗', questions: buildPlacementSet(), xpReward: 80, replay: startPlacement });
   };
   const startMiniMock = () => launch({ mode: 'mock', title: '20 題全真迷你模考', questions: buildMiniMockSet(), xpReward: 120, replay: startMiniMock });
   const startCustomDrill = (part = 'all', diff = 'all', count = 6) => launch({
@@ -1629,11 +1727,12 @@
   const startUnitExam = (ui, jp = false) => {
     const u = UNITS[ui];
     const diff = ui === 0 ? '400' : ui <= 2 ? '600' : '800';
+    const ex = new Set();
     const qs = [
-      ...sampleRealQuestions(ui === 0 ? '1' : ui === 1 ? '3' : '4', diff, 3).slice(0, 3),
-      ...sampleRealQuestions('2', diff, 1),
-      ...sampleRealQuestions('5', diff, 2),
-      ...sampleRealQuestions(ui >= 2 ? '7' : '6', diff, 2).slice(0, 2)
+      ...sampleRealQuestions(ui === 0 ? '1' : ui === 1 ? '3' : '4', diff, 3, ex).slice(0, 3),
+      ...sampleRealQuestions('2', diff, 1, ex),
+      ...sampleRealQuestions('5', diff, 2, ex),
+      ...sampleRealQuestions(ui >= 2 ? '7' : '6', diff, 2, ex).slice(0, 2)
     ];
     launch({
       mode: 'unit_exam', isJump: jp, unitIdx: ui, unitId: u.id,
@@ -1645,8 +1744,7 @@
     const l = UNITS[ui].lessons[li];
     launch({
       mode: leg ? 'legendary' : 'lesson',
-      unitIdx: ui,
-      lessonId: l.id,
+      unitIdx: ui, lessonId: l.id,
       title: leg ? `傳奇挑戰：${l.title}` : l.title,
       questions: sampleRealQuestions(leg ? 'all' : l.part, l.diff, l.count),
       xpReward: leg ? l.xp * 2 : l.xp,
@@ -1665,13 +1763,13 @@
   }
 
   function startRoleplay(idx) {
+    stopAllAudio();
     const rp = ROLEPLAY[idx];
     session = { mode: 'roleplay', rp, title: `AI 對話：${rp.title}`, tIdx: 0, sel: null, checked: false, score: 0, finished: false, replay: () => startRoleplay(idx) };
     stopTimer();
     $('lesson-timer-badge').classList.add('hidden');
     $('replay-session-btn').classList.add('hidden');
-    $('lesson-overlay').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
+    showModal('lesson-overlay');
     renderRoleplay();
   }
 
@@ -1695,19 +1793,23 @@
           </div>
           <div class="stack-xs">
             <button id="rp1" class="btn btn-xs btn-sky" type="button">🔊 1.0x</button>
-            <button id="rp06" class="btn btn-xs btn-amber-soft" type="button">🐢 0.7x</button>
+            <button id="rp07" class="btn btn-xs btn-amber-soft" type="button">🐢 0.75x</button>
           </div>
         </div>
         <div class="stack-sm">
           ${t.ch.map((ch, i) => `<button data-ro="${i}" ${session.checked ? 'disabled' : ''} class="ro option-btn ${session.sel === i ? 'selected' : ''}" type="button"><span class="option-letter">${LETTERS[i]}</span><span style="flex:1">${escapeHtml(ch[0])}</span></button>`).join('')}
         </div>
       </div>`;
-    $('rp1').onclick = () => speakEnglish(t.p, 0.96);
-    $('rp06').onclick = () => speakEnglish(t.p, 0.72);
+    $('rp1').onclick = () => speakFallback(t.p, 0.96);
+    $('rp07').onclick = () => speakFallback(t.p, 0.75);
     b.querySelectorAll('.ro').forEach((x) => (x.onclick = () => {
+      if (session.checked) return;
       session.sel = Number(x.dataset.ro);
-      speakEnglish(t.ch[session.sel][0], 0.96);
-      renderRoleplay();
+      b.querySelectorAll('.ro').forEach((el, i) => el.classList.toggle('selected', i === session.sel));
+      speakFallback(t.ch[session.sel][0], 0.96);
+      const btn = $('lesson-action-btn');
+      btn.disabled = false;
+      btn.className = 'btn btn-3d btn-indigo';
     }));
     const btn = $('lesson-action-btn');
     $('explain-answer-btn').classList.add('hidden');
@@ -1738,6 +1840,24 @@
     return `<div class="t-sm fw-bold">${renderInteractiveText(audioText)}</div>`;
   }
 
+  // Zero-flicker incremental option updater (never destroys audio player or resets scroll!)
+  function updateOptionStylesOnly() {
+    const q = session.questions[session.qIndex];
+    const b = $('lesson-body');
+    b.querySelectorAll('.opt').forEach((el) => {
+      const i = Number(el.dataset.o);
+      el.classList.remove('selected', 'is-correct', 'is-wrong');
+      if (session.checked) {
+        el.disabled = true;
+        if (i === q.answer) el.classList.add('is-correct');
+        else if (i === session.selectedOption) el.classList.add('is-wrong');
+      } else if (i === session.selectedOption) {
+        el.classList.add('selected');
+      }
+    });
+    updateFooter();
+  }
+
   function renderQuestion() {
     const q = session.questions[session.qIndex];
     $('lesson-progress-bar').style.width = `${Math.round((session.qIndex / session.questions.length) * 100)}%`;
@@ -1748,12 +1868,19 @@
     if (session.combo >= 2) { $('combo-text').textContent = `連對 ${session.combo} 題！`; $('combo-banner').classList.remove('hidden'); }
     else $('combo-banner').classList.add('hidden');
 
+    const hasStudioMp3 = Boolean(q.audioFile);
+    if (hasStudioMp3) prepareTrack(q.audioFile, q.cues);
+    else playerSrcPath = '';
+
     const showZh = Boolean(session.revealZh || session.checked);
     const isBlindP1 = q.part === '1' && state.blindPart1 && !session.checked && !session.revealBlind;
     const isBlindP2 = q.part === '2' && state.blindPart2 && !session.checked && !session.revealBlind;
     const isBlind = isBlindP1 || isBlindP2;
     const isDialogue = parseDialogueTurns(q.audioText).length >= 2;
     const prevSameGroup = session.qIndex > 0 && q.groupId && session.questions[session.qIndex - 1]?.groupId === q.groupId;
+    const blankMatch = q.part === '6' ? String(q.prompt || '').match(/blank\s*\((\d)\)/i) : null;
+    const activeBlank = blankMatch ? blankMatch[1] : null;
+    const zhText = q.zhTranslation || q.audioTranslation || '';
     const b = $('lesson-body');
 
     b.innerHTML = `
@@ -1768,35 +1895,55 @@
 
         ${q.image ? `<div class="part1-frame"><img src="./${escapeHtml(q.image)}" alt="${escapeHtml(q.imageAlt)}" loading="eager" /></div>` : ''}
 
-        ${q.passage ? `<div class="passage-box">${renderInteractiveText(q.passage, session.checked && q.evidence ? q.evidence : '')}</div>` : ''}
+        ${q.passage ? `<div class="passage-box">${renderInteractiveText(q.passage, session.checked && q.evidence ? q.evidence : '', activeBlank)}</div>` : ''}
 
-        ${q.type === 'listening' && q.audioText ? `
+        ${q.type === 'listening' && (hasStudioMp3 || q.audioText) ? `
           <div class="audio-panel">
-            <div class="audio-status">
-              <div class="row">
-                <div id="audio-wave" class="wave-bars"><span></span><span></span><span></span><span></span></div>
-                <span id="audio-status-text">${isDialogue ? '雙聲道對話已就緒，點擊播放' : '聽力題目已就緒，點擊播放'}</span>
+            ${hasStudioMp3 ? `
+              <div class="audio-main-row">
+                <button id="mp3-play-btn" class="audio-play-btn" type="button" aria-label="播放或暫停">▶</button>
+                <div class="audio-seek-wrap">
+                  <div class="audio-meta-row">
+                    <span class="row" style="gap:6px">
+                      <span id="audio-wave" class="wave-bars"><span></span><span></span><span></span><span></span></span>
+                      <span id="audio-status-text">🎙️ 真人神經網路錄音就緒</span>
+                    </span>
+                    <span id="mp3-time" class="mono">0:00 / 0:00</span>
+                  </div>
+                  <input id="mp3-seek" class="audio-range" type="range" min="0" max="100" step="0.1" value="0" aria-label="播放進度" />
+                </div>
               </div>
-              <button id="audio-stop-btn" class="btn btn-xs btn-rose hidden" type="button">⏹ 停止</button>
-            </div>
-            <div class="row-wrap">
-              <button id="p1x" class="btn btn-3d btn-sky btn-sm" type="button">🔊 1.0x 考場</button>
-              ${q.part === '2' ? '<button id="p2-full" class="btn btn-3d btn-indigo btn-sm" type="button">🎧 問句＋ABC選項</button>' : ''}
-              <button id="p85" class="btn btn-3d btn-outline btn-sm" type="button">0.85x</button>
-              <button id="p65" class="btn btn-3d btn-amber-soft btn-sm" type="button">🐢 0.65x</button>
-              <button id="p115" class="btn btn-3d btn-outline btn-sm" type="button">⚡ 1.15x</button>
-            </div>
-            <div class="row-wrap">
-              ${Object.entries(ACCENTS).map(([k, v]) => `<button data-ia="${k}" class="ia btn btn-xs ${state.accent === k ? 'btn-sky' : 'btn-outline'}" type="button">${v.label}</button>`).join('')}
-            </div>
-            ${session.checked ? `
+              <div class="row-between" style="flex-wrap:wrap;gap:6px">
+                <div class="row-wrap" style="gap:5px">
+                  ${q.accentLabel ? `<span class="pill pill-sky">${escapeHtml(q.accentLabel)}</span>` : ''}
+                  <button id="mp3-rew" class="btn btn-xs btn-outline" type="button">↺ -5秒</button>
+                  ${q.part === '2' && q.cues?.length ? '<button id="p2-q-only" class="btn btn-xs btn-sky" type="button">🔊 只聽問句</button><button id="p2-all" class="btn btn-xs btn-indigo" type="button">🎧 問句＋ABC</button>' : ''}
+                </div>
+                <div class="row" style="gap:4px">
+                  ${[0.75, 0.85, 1.0, 1.15].map((r) => `<button data-spd="${r}" class="spd-b btn btn-xs ${Math.abs(state.audioRate - r) < 0.01 ? 'btn-sky' : 'btn-outline'}" type="button">${r}x</button>`).join('')}
+                </div>
+              </div>` : `
+              <div class="audio-status">
+                <div class="row">
+                  <div id="audio-wave" class="wave-bars"><span></span><span></span><span></span><span></span></div>
+                  <span id="audio-status-text">點擊播放動態題庫語音</span>
+                </div>
+                <button id="fb-stop" class="btn btn-xs btn-outline" type="button">⏹ 停止</button>
+              </div>
+              <div class="row-wrap">
+                <button id="fb-1x" class="btn btn-3d btn-sky btn-sm" type="button">🔊 1.0x 播放</button>
+                <button id="fb-75" class="btn btn-3d btn-amber-soft btn-sm" type="button">🐢 0.75x 慢速</button>
+              </div>`}
+
+            ${session.checked && q.audioText ? `
               <div class="box-sky stack-xs">
                 <div class="row-between">
-                  <span class="t-xs fw-black">🎧 聽力逐字稿${isDialogue ? '（點任一句可單句重播）' : ''}</span>
-                  ${['1', '2'].includes(q.part) ? `<button id="play-ans-btn" class="btn btn-xs btn-green" type="button">🔊 聽正解發音</button>` : ''}
+                  <span class="t-xs fw-black">🎧 聽力逐字稿${isDialogue ? '（點任一句重播該句真人錄音）' : ''}</span>
+                  ${['1', '2'].includes(q.part) ? `<button id="play-ans-btn" class="btn btn-xs btn-green" type="button">🔊 聽正解錄音</button>` : ''}
                 </div>
                 ${renderTranscript(q.audioText)}
                 ${q.audioTranslation ? `<div class="t-xs c-muted" style="border-top:1px solid var(--sky-border);padding-top:6px">🌐 ${escapeHtml(q.audioTranslation)}</div>` : ''}
+                ${q.answerTranslation ? `<div class="t-xs fw-black c-green">✅ 正解翻譯：${escapeHtml(q.answerTranslation)}</div>` : ''}
               </div>` : ''}
           </div>` : ''}
 
@@ -1806,11 +1953,11 @@
           <span class="t-xs fw-bold c-amber">👆 點擊橘色虛線單字可即時查詞發音</span>
           <div class="row" style="gap:6px">
             ${((q.part === '1' && state.blindPart1) || (q.part === '2' && state.blindPart2)) && !session.checked ? `<button id="toggle-blind-btn" class="btn btn-xs btn-outline" type="button">${session.revealBlind ? '🙈 切回盲聽' : '👁 顯示選項文字'}</button>` : ''}
-            ${q.zhTranslation && (!q.audioText || session.checked) ? `<button id="tz-b" class="btn btn-xs ${showZh ? 'btn-green' : 'btn-outline'}" type="button">🌐 ${showZh ? '隱藏翻譯' : '中文翻譯'}</button>` : ''}
+            ${zhText ? `<button id="tz-b" class="btn btn-xs ${showZh ? 'btn-green' : 'btn-outline'}" type="button">🌐 ${showZh ? '隱藏翻譯' : '中文翻譯'}</button>` : ''}
           </div>
         </div>
 
-        ${q.zhTranslation && showZh && !q.audioText ? `<div class="box-green t-xs fw-bold">🌐 ${escapeHtml(q.zhTranslation)}</div>` : ''}
+        <div id="zh-box" class="box-green t-xs fw-bold ${zhText && showZh ? '' : 'hidden'}">🌐 ${escapeHtml(zhText)}</div>
         ${session.checked && q.evidence ? `<div class="box-amber t-xs"><b>📌 原文證據定位（${escapeHtml(q.evidenceLocation || '關鍵句')}）：</b>已於上方文章黃底標出</div>` : ''}
 
         <div class="stack-sm">
@@ -1820,35 +1967,92 @@
             if (session.checked) cls = i === q.answer ? 'is-correct' : sel ? 'is-wrong' : '';
             return `<button data-o="${i}" ${session.checked ? 'disabled' : ''} class="opt option-btn ${cls}" type="button">
               <span class="option-letter">${LETTERS[i] || i + 1}</span>
-              <span style="flex:1">${isBlind ? `選項 (${LETTERS[i]}) — 請聽語音作答` : escapeHtml(o)}</span>
+              <span class="opt-text" data-real="${escapeHtml(o)}" style="flex:1">${isBlind ? `選項 (${LETTERS[i]}) — 請聽語音作答` : escapeHtml(o)}</span>
             </button>`;
           }).join('')}
         </div>
       </div>`;
 
-    if ($('tz-b')) $('tz-b').onclick = () => { session.revealZh = !session.revealZh; renderQuestion(); };
-    if ($('toggle-blind-btn')) $('toggle-blind-btn').onclick = () => { session.revealBlind = !session.revealBlind; renderQuestion(); };
-    if ($('audio-stop-btn')) $('audio-stop-btn').onclick = stopAllAudio;
-    if ($('p1x')) $('p1x').onclick = () => speakEnglish(q.audioText, 0.96);
-    if ($('p2-full')) $('p2-full').onclick = () => {
-      const segs = [
-        { text: q.audioText, gender: 'W', label: '問句', pauseAfter: 650 },
-        ...q.options.map((opt, idx) => ({ text: `${LETTERS[idx]}. ${opt}`, gender: 'M', label: `選項 ${LETTERS[idx]}`, pauseAfter: 450 }))
-      ];
-      speakSegments(segs, 0.96);
-    };
-    if ($('p85')) $('p85').onclick = () => speakEnglish(q.audioText, 0.85);
-    if ($('p65')) $('p65').onclick = () => speakEnglish(q.audioText, 0.65);
-    if ($('p115')) $('p115').onclick = () => speakEnglish(q.audioText, 1.15);
-    if ($('play-ans-btn')) $('play-ans-btn').onclick = () => speakEnglish(q.options[q.answer], 0.95);
-    b.querySelectorAll('.ia').forEach((x) => (x.onclick = () => { state.accent = x.dataset.ia; save(); speakEnglish(q.audioText, 0.96); renderQuestion(); }));
-    b.querySelectorAll('.dialogue-turn').forEach((el) => (el.onclick = () => {
-      const turns = parseDialogueTurns(q.audioText);
-      const t = turns[Number(el.dataset.turn)];
-      if (t) speakSegments([{ text: t.text, gender: t.gender, turnIdx: Number(el.dataset.turn), label: t.gender === 'W' ? '👩 女聲' : '👨 男聲' }], 0.95);
+    // Bind audio controls (ZERO re-render!)
+    if (hasStudioMp3) {
+      syncPlayerUI();
+      if ($('mp3-play-btn')) $('mp3-play-btn').onclick = () => toggleStudioMp3(q.audioFile, q.cues);
+      if ($('mp3-seek')) $('mp3-seek').oninput = (e) => {
+        if (player && Number.isFinite(player.duration)) { playerStopAt = null; player.currentTime = Number(e.target.value); syncPlayerUI(); }
+      };
+      if ($('mp3-rew')) $('mp3-rew').onclick = () => {
+        if (player) { playerStopAt = null; player.currentTime = Math.max(0, (player.currentTime || 0) - 5); if (player.paused) playStudioMp3(q.audioFile, player.currentTime, null, q.cues); syncPlayerUI(); }
+      };
+      if ($('p2-q-only') && q.cues?.length) {
+        $('p2-q-only').onclick = () => playStudioMp3(q.audioFile, q.cues[0][0], q.cues[0][1] + 0.08, q.cues);
+      }
+      if ($('p2-all')) {
+        $('p2-all').onclick = () => playStudioMp3(q.audioFile, 0, null, q.cues);
+      }
+      b.querySelectorAll('.spd-b').forEach((sb) => (sb.onclick = () => {
+        applyPlayerRate(Number(sb.dataset.spd));
+        save();
+        b.querySelectorAll('.spd-b').forEach((x) => {
+          const active = Math.abs(state.audioRate - Number(x.dataset.spd)) < 0.01;
+          x.classList.toggle('btn-sky', active);
+          x.classList.toggle('btn-outline', !active);
+        });
+        syncPlayerUI();
+      }));
+    } else {
+      if ($('fb-1x')) $('fb-1x').onclick = () => speakFallback(q.audioText, 0.96);
+      if ($('fb-75')) $('fb-75').onclick = () => speakFallback(q.audioText, 0.75);
+      if ($('fb-stop')) $('fb-stop').onclick = stopAllAudio;
+    }
+
+    if ($('play-ans-btn')) {
+      $('play-ans-btn').onclick = () => {
+        if (hasStudioMp3 && q.cues) {
+          const cueIdx = q.part === '2' ? q.answer + 1 : q.answer;
+          const cue = q.cues[cueIdx];
+          if (cue) { playStudioMp3(q.audioFile, cue[0], cue[1] + 0.1, q.cues); return; }
+        }
+        speakFallback(q.options[q.answer], 0.95);
+      };
+    }
+
+    // Dialogue bubble single-turn studio replay!
+    b.querySelectorAll('.dialogue-turn').forEach((el) => (el.onclick = (e) => {
+      if (e.target.closest('.word-token')) return;
+      const ti = Number(el.dataset.turn);
+      if (hasStudioMp3 && q.cues && q.cues[ti]) {
+        playStudioMp3(q.audioFile, q.cues[ti][0], q.cues[ti][1] + 0.12, q.cues);
+      } else {
+        const turns = parseDialogueTurns(q.audioText);
+        if (turns[ti]) speakFallback(turns[ti].text, 0.95);
+      }
     }));
+
+    // Incremental toggles (never interrupt playing audio!)
+    if ($('tz-b')) {
+      $('tz-b').onclick = () => {
+        session.revealZh = !session.revealZh;
+        const box = $('zh-box');
+        if (box) box.classList.toggle('hidden', !session.revealZh);
+        $('tz-b').textContent = `🌐 ${session.revealZh ? '隱藏翻譯' : '中文翻譯'}`;
+        $('tz-b').className = `btn btn-xs ${session.revealZh ? 'btn-green' : 'btn-outline'}`;
+      };
+    }
+    if ($('toggle-blind-btn')) {
+      $('toggle-blind-btn').onclick = () => {
+        session.revealBlind = !session.revealBlind;
+        $('toggle-blind-btn').textContent = session.revealBlind ? '🙈 切回盲聽' : '👁 顯示選項文字';
+        b.querySelectorAll('.opt-text').forEach((sp, i) => {
+          sp.textContent = session.revealBlind ? q.options[i] : `選項 (${LETTERS[i]}) — 請聽語音作答`;
+        });
+      };
+    }
+
+    // Zero-flicker option selection!
     b.querySelectorAll('.opt').forEach((x) => (x.onclick = () => {
-      if (!session.checked) { session.selectedOption = Number(x.dataset.o); renderQuestion(); }
+      if (session.checked) return;
+      session.selectedOption = Number(x.dataset.o);
+      updateOptionStylesOnly();
     }));
 
     updateFooter();
@@ -1864,7 +2068,7 @@
     if (!session.checked) {
       exp.classList.add('hidden');
       ft.className = 'lesson-footer';
-      fb.innerHTML = '<div class="t-xs c-dim">選擇答案後點「檢查答案」（電腦可用 1–4 鍵）</div>';
+      fb.innerHTML = '<div class="t-xs c-dim">選擇答案後點「檢查答案」</div>';
       const ok = session.selectedOption !== null;
       btn.textContent = '檢查答案';
       btn.disabled = !ok;
@@ -1899,7 +2103,7 @@
       <div class="box-muted stack-xs">
         <div class="t-sm fw-bold">${renderInteractiveText(q.prompt)}</div>
         ${q.zhTranslation ? `<div class="box-green t-xs fw-bold">🌐 ${escapeHtml(q.zhTranslation)}</div>` : ''}
-        ${q.audioText ? `<div class="box-sky stack-xs"><div class="t-xs fw-bold">🎧 ${renderInteractiveText(q.audioText)}</div><div class="row"><button id="es1" class="btn btn-xs btn-sky" type="button">🔊 1.0x</button><button id="es06" class="btn btn-xs btn-amber-soft" type="button">🐢 0.65x</button></div></div>` : ''}
+        ${q.audioText ? `<div class="box-sky stack-xs"><div class="t-xs fw-bold">🎧 ${renderInteractiveText(q.audioText)}</div><div class="row"><button id="es1" class="btn btn-xs btn-sky" type="button">🎙️ 播錄音</button><button id="es-stop" class="btn btn-xs btn-outline" type="button">⏹ 停止</button></div></div>` : ''}
       </div>
       <div class="stack-xs">
         <div class="t-xs fw-black c-muted">逐選項診斷分析</div>
@@ -1936,23 +2140,27 @@
           }).join('')}
         </div>` : ''}`;
 
-    if ($('es1')) $('es1').onclick = () => speakEnglish(q.audioText, 0.96);
-    if ($('es06')) $('es06').onclick = () => speakEnglish(q.audioText, 0.65);
-    b.querySelectorAll('.esw').forEach((x) => (x.onclick = () => speakWord(x.dataset.esw, 0.96)));
+    if ($('es1')) $('es1').onclick = () => (q.audioFile ? playStudioMp3(q.audioFile, 0, null, q.cues) : speakFallback(q.audioText, 0.96));
+    if ($('es-stop')) $('es-stop').onclick = stopAllAudio;
+    b.querySelectorAll('.esw').forEach((x) => (x.onclick = () => speakWord(x.dataset.esw, 0.98)));
     b.querySelectorAll('.em').forEach((x) => (x.onclick = () => {
       const w = x.dataset.em;
       const was = state.masteredVocab.includes(w);
       state.masteredVocab = was ? state.masteredVocab.filter((k) => k !== w) : [...state.masteredVocab, w];
       _lastVocab = { w, was };
-      save(); openExplain(); renderQuestion();
+      save();
+      const nowM = !was;
+      x.textContent = nowM ? '已熟' : '標記';
+      x.className = `em btn btn-xs ${nowM ? 'btn-slate' : 'btn-green'}`;
+      $$(`.word-token[data-lookup="${w}"]`).forEach((tok) => tok.classList.toggle('unfamiliar', !nowM));
     }));
     if ($('exp-uv')) $('exp-uv').onclick = () => {
       if (!_lastVocab) return;
       const { w, was } = _lastVocab;
       state.masteredVocab = was ? [...new Set([...state.masteredVocab, w])] : state.masteredVocab.filter((k) => k !== w);
-      _lastVocab = null; save(); openExplain(); renderQuestion();
+      _lastVocab = null; save(); openExplain();
     };
-    $('explain-modal').classList.remove('hidden');
+    showModal('explain-modal');
   }
 
   function openWordPopup(key) {
@@ -1963,21 +2171,20 @@
     $('wp-ipa').textContent = e.ipa || '';
     $('wp-zh').textContent = e.zh;
     $('wp-tip').textContent = e.tip || '多益高頻核心字彙';
-    $('wp-audio-source').textContent = '載入語音中...';
+    $('wp-audio-source').textContent = '語音載入中...';
     const upd = () => { $('wp-toggle-master').textContent = state.masteredVocab.includes(e.key) ? '↩️ 取消已熟' : '✓ 標記已熟'; };
     upd();
-    $('wp-play-1x').onclick = () => speakWord(e.key, 0.96, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
-    $('wp-play-05x').onclick = () => speakWord(e.key, 0.65, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
+    $('wp-play-1x').onclick = () => speakWord(e.key, 0.98, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
+    $('wp-play-05x').onclick = () => speakWord(e.key, 0.72, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
     $('wp-toggle-master').onclick = () => {
       const was = state.masteredVocab.includes(e.key);
       state.masteredVocab = was ? state.masteredVocab.filter((k) => k !== e.key) : [...state.masteredVocab, e.key];
       _lastVocab = { w: e.key, was };
       save(); upd();
-      if (session && session.mode !== 'roleplay') renderQuestion();
-      if (!$('explain-modal').classList.contains('hidden')) openExplain();
+      $$(`.word-token[data-lookup="${e.key}"]`).forEach((tok) => tok.classList.toggle('unfamiliar', was));
     };
-    $('word-popup-modal').classList.remove('hidden');
-    speakWord(e.key, 0.96, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
+    showModal('word-popup-modal');
+    speakWord(e.key, 0.98, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
   }
 
   function handleAction() {
@@ -2005,18 +2212,14 @@
       const ok = session.selectedOption === q.answer;
       session.checked = true;
       session.isCorrect = ok;
-      if (q.skill === 'listening') { session.lTotal++; if (ok) session.lCorrect++; }
-      else { session.rTotal++; if (ok) session.rCorrect++; }
+      if (q.skill === 'listening') { session.lTotal++; session.lMax += q.weight; if (ok) { session.lCorrect++; session.lPts += q.weight; } }
+      else { session.rTotal++; session.rMax += q.weight; if (ok) { session.rCorrect++; session.rPts += q.weight; } }
 
-      if (q.id && !state.seenQuestions.includes(q.id)) state.seenQuestions.push(q.id);
+      if (q.id && !seenSet.has(q.id)) { seenSet.add(q.id); state.seenQuestions.push(q.id); }
       if (ok) {
         session.correctCount++;
         session.combo++;
         session.maxCombo = Math.max(session.maxCombo, session.combo);
-        if (session.mode === 'placement') {
-          if (q.skill === 'listening') session.lPts += q.weight;
-          else session.rPts += q.weight;
-        }
         if (session.mode === 'mistake_drill') {
           state.mistakes = state.mistakes.filter((m) => m.id !== q.id);
           state.todayReviews++;
@@ -2041,7 +2244,7 @@
       save(); updateHeader(); renderQuestion();
     } else {
       if (!state.isMaxMember && state.hearts <= 0 && !['placement', 'unit_exam', 'mock'].includes(session.mode)) {
-        stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); document.body.style.overflow = ''; $('hearts-modal').classList.remove('hidden'); session = null; return;
+        stopAllAudio(); stopTimer(); hideModal('lesson-overlay'); showModal('hearts-modal'); session = null; return;
       }
       if (session.qIndex + 1 < session.questions.length) {
         stopAllAudio();
@@ -2071,8 +2274,10 @@
     let head = '練習完成！';
     let sub = '';
     if (session.mode === 'placement') {
-      const eL = Math.min(495, Math.round((105 + session.lPts) / 5) * 5);
-      const eR = Math.min(495, Math.round((105 + session.rPts) / 5) * 5);
+      const lRatio = session.lMax > 0 ? session.lPts / session.lMax : 0;
+      const rRatio = session.rMax > 0 ? session.rPts / session.rMax : 0;
+      const eL = Math.min(495, Math.max(50, Math.round((50 + 445 * lRatio) / 5) * 5));
+      const eR = Math.min(495, Math.max(50, Math.round((50 + 445 * rRatio) / 5) * 5));
       state.hasTakenPlacement = true;
       state.placementListening = eL;
       state.placementReading = eR;
@@ -2137,78 +2342,79 @@
     $$('.nav-tab,.nav-tab-mobile').forEach((b) => (b.onclick = () => { state.activeTab = b.dataset.tab; save(); renderTab(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
     $('header-score-pill').onclick = () => (state.hasTakenPlacement ? (state.activeTab = 'stats', save(), renderTab()) : startPlacement());
     $('toggle-sound-btn').onclick = () => { state.soundEnabled = !state.soundEnabled; save(); updateHeader(); };
-    $('open-ios-guide-btn').onclick = () => $('ios-guide-modal').classList.remove('hidden');
+    $('open-ios-guide-btn').onclick = () => showModal('ios-guide-modal');
     $('dismiss-ios-banner-btn').onclick = () => { state.dismissedIosBanner = true; save(); updateHeader(); };
-    $('close-ios-guide-btn').onclick = $('ok-ios-guide-btn').onclick = () => $('ios-guide-modal').classList.add('hidden');
+    $('close-ios-guide-btn').onclick = $('ok-ios-guide-btn').onclick = () => hideModal('ios-guide-modal');
     $('start-placement-btn').onclick = startPlacement;
-    $('skip-placement-btn').onclick = () => { state.hasDismissedOnboarding = true; save(); $('placement-intro-modal').classList.add('hidden'); };
+    $('skip-placement-btn').onclick = () => { state.hasDismissedOnboarding = true; save(); hideModal('placement-intro-modal'); };
     $('explain-answer-btn').onclick = openExplain;
     $('replay-session-btn').onclick = () => { const fn = session?.replay; if (fn) fn(); };
-    $('close-guidebook-btn').onclick = () => $('guidebook-modal').classList.add('hidden');
-    $('close-explain-btn').onclick = () => { stopAllAudio(); $('explain-modal').classList.add('hidden'); };
-    $('close-word-popup-btn').onclick = () => { stopAllAudio(); $('word-popup-modal').classList.add('hidden'); };
-    $('refill-hearts-free').onclick = () => { state.hearts = 5; save(); updateHeader(); $('hearts-modal').classList.add('hidden'); toast('已補滿 5 顆愛心 ❤️'); };
-    $('close-hearts-modal').onclick = () => $('hearts-modal').classList.add('hidden');
-    $('cancel-reset-btn').onclick = () => $('reset-modal').classList.add('hidden');
-    $('confirm-reset-btn').onclick = () => { state = { ...DEF }; applyTheme(); save(); $('reset-modal').classList.add('hidden'); renderTab(); $('placement-intro-modal').classList.remove('hidden'); };
-    $('exit-lesson-btn').onclick = () => { stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); document.body.style.overflow = ''; session = null; renderTab(); };
+    $('close-guidebook-btn').onclick = () => hideModal('guidebook-modal');
+    $('close-explain-btn').onclick = () => hideModal('explain-modal');
+    $('close-word-popup-btn').onclick = () => { stopFallbackSpeech(); hideModal('word-popup-modal'); };
+    $('refill-hearts-free').onclick = () => { state.hearts = 5; save(); updateHeader(); hideModal('hearts-modal'); toast('已補滿 5 顆愛心 ❤️'); };
+    $('close-hearts-modal').onclick = () => hideModal('hearts-modal');
+    $('cancel-reset-btn').onclick = () => hideModal('reset-modal');
+    $('confirm-reset-btn').onclick = () => { state = { ...DEF }; seenSet = new Set(); applyTheme(); save(); hideModal('reset-modal'); renderTab(); showModal('placement-intro-modal'); };
+    $('exit-lesson-btn').onclick = () => { stopAllAudio(); stopTimer(); hideModal('lesson-overlay'); session = null; renderTab(); };
     $('lesson-action-btn').onclick = () => {
       if (!session) return;
-      if (session.finished) { stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); document.body.style.overflow = ''; session = null; renderTab(); }
+      if (session.finished) { stopAllAudio(); stopTimer(); hideModal('lesson-overlay'); session = null; renderTab(); }
       else handleAction();
     };
-    $$('[data-close-backdrop]').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) { stopAllAudio(); m.classList.add('hidden'); } }));
+    $$('[data-close-backdrop]').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) hideModal(m.id); }));
     document.addEventListener('click', (e) => {
+      if (e.target.closest?.('button.opt')) return; // Never hijack answer-option clicks
       const tok = e.target.closest?.('.word-token');
       if (tok?.dataset.lookup) { e.stopPropagation(); openWordPopup(tok.dataset.lookup); }
     });
     document.addEventListener('keydown', (e) => {
       const openModals = ['word-popup-modal', 'explain-modal', 'guidebook-modal', 'ios-guide-modal', 'hearts-modal', 'reset-modal'].filter((id) => !$(id).classList.contains('hidden'));
-      if (e.key === 'Escape' && openModals.length) { stopAllAudio(); $(openModals[0]).classList.add('hidden'); return; }
+      if (e.key === 'Escape' && openModals.length) { hideModal(openModals[0]); return; }
       if (openModals.length || !session || $('lesson-overlay').classList.contains('hidden')) return;
       if (session.mode !== 'roleplay' && !session.checked && !session.finished) {
         const n = Number(e.key);
-        if (n >= 1 && n <= session.questions[session.qIndex].options.length) { session.selectedOption = n - 1; renderQuestion(); }
+        if (n >= 1 && n <= session.questions[session.qIndex].options.length) { session.selectedOption = n - 1; updateOptionStylesOnly(); }
       }
       if (e.key === 'Enter' && !$('lesson-action-btn').disabled) $('lesson-action-btn').click();
     });
   }
 
-  /* -------------------- Bootstrap & Offline Service Worker -------------------- */
+  /* -------------------- Bootstrap & Service Worker -------------------- */
   async function init() {
     loadState();
     bindEvents();
     renderTab();
 
-    // Load 1,443 MIT Part 1-7 Bank + 427 Vocab Dictionary
     try {
       const [bRes, vRes] = await Promise.all([fetch('./data/bank.json'), fetch('./data/vocab.json')]);
       if (bRes.ok) {
         BANK = await bRes.json();
         BANK_BY_ID = new Map(BANK.map((q) => [q.id, q]));
-        bankLoaded = true;
       }
       if (vRes.ok) VOCAB = await vRes.json();
-    } catch {
-      // Gracefully falls back to built-in 5,000 dynamic bank
-    }
+    } catch {}
 
     renderTab();
     if (!state.hasTakenPlacement && !state.hasDismissedOnboarding) {
-      $('placement-intro-modal').classList.remove('hidden');
+      showModal('placement-intro-modal');
     }
 
-    // Register Offline Service Worker & silently precache Part 1 images
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      let reloadedForSw = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v2')) {
+          reloadedForSw = true;
+          sessionStorage.setItem('sw_reloaded_v2', '1');
+          location.reload();
+        }
+      });
       navigator.serviceWorker.register('./sw.js').then((reg) => {
         swReady = true;
+        reg.update().catch(() => {});
         renderTab();
         const imgs = [...new Set(BANK.filter((q) => q.img).map((q) => `./${q.img}`))];
-        if (imgs.length && reg.active) reg.active.postMessage({ type: 'PRECACHE_PART1', urls: imgs });
-        navigator.serviceWorker.ready.then((r) => {
-          swReady = true;
-          if (imgs.length && r.active) r.active.postMessage({ type: 'PRECACHE_PART1', urls: imgs });
-        });
+        if (imgs.length && reg.active) reg.active.postMessage({ type: 'PRECACHE_URLS', urls: imgs });
       }).catch(() => {});
     }
   }
