@@ -884,10 +884,13 @@
         groupMap.get(g).push(q);
       }
       const groupList = [...groupMap.values()];
-      const unseenG = shuffle(groupList.filter((g) => g.some((q) => !seen.has(q.id))));
-      const seenG = shuffle(groupList.filter((g) => g.every((q) => seen.has(q.id))));
+      const hasEv = (g) => g.some((q) => Boolean(q.ev));
+      const unseenEv = shuffle(groupList.filter((g) => hasEv(g) && g.some((q) => !seen.has(q.id))));
+      const unseenRest = shuffle(groupList.filter((g) => !hasEv(g) && g.some((q) => !seen.has(q.id))));
+      const seenEv = shuffle(groupList.filter((g) => hasEv(g) && g.every((q) => seen.has(q.id))));
+      const seenRest = shuffle(groupList.filter((g) => !hasEv(g) && g.every((q) => seen.has(q.id))));
       const out = [];
-      for (const grp of [...unseenG, ...seenG]) {
+      for (const grp of [...unseenEv, ...unseenRest, ...seenEv, ...seenRest]) {
         if (out.length >= count) break;
         const sorted = [...grp].sort((a, b) => a.id.localeCompare(b.id));
         for (const item of sorted) {
@@ -1140,11 +1143,11 @@
     const c = $('view-review');
     const sub = state.practiceSubTab || 'drill';
     const subTabs = [
-      ['drill', '🎯 Part 1–7 刷題'],
-      ['mistakes', `❌ 錯題本 (${state.mistakes.length})`],
-      ['vocab', `📚 單字庫 (${Object.keys(VOCAB).length})`],
-      ['roleplay', '💬 AI 對話'],
-      ['sources', '🌐 題庫來源']
+      ['drill', '🎯 刷題'],
+      ['mistakes', `❌ 錯題${state.mistakes.length ? `(${state.mistakes.length})` : ''}`],
+      ['vocab', '📚 單字'],
+      ['roleplay', '💬 對話'],
+      ['sources', '🌐 來源']
     ];
 
     let body = '';
@@ -1531,7 +1534,7 @@
           <button id="imp-ok" class="btn btn-3d btn-green btn-sm" type="button">確認還原</button>
         </div>
       </div>
-      <div style="text-align:center"><button id="open-rst" class="btn btn-ghost btn-xs c-dim" type="button">重設所有學習進度</button></div>`;
+      <div style="text-align:center;padding-bottom:6px"><button id="open-rst" class="btn btn-ghost btn-xs c-muted" style="text-decoration:underline" type="button">重設所有學習進度</button></div>`;
 
     $('rt-pt').onclick = startPlacement;
     $('st-ios-guide').onclick = () => $('ios-guide-modal').classList.remove('hidden');
@@ -1604,6 +1607,7 @@
     };
     $('replay-session-btn').classList.add('hidden');
     $('lesson-overlay').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
     startTimer();
     renderQuestion();
   }
@@ -1667,6 +1671,7 @@
     $('lesson-timer-badge').classList.add('hidden');
     $('replay-session-btn').classList.add('hidden');
     $('lesson-overlay').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
     renderRoleplay();
   }
 
@@ -2036,7 +2041,7 @@
       save(); updateHeader(); renderQuestion();
     } else {
       if (!state.isMaxMember && state.hearts <= 0 && !['placement', 'unit_exam', 'mock'].includes(session.mode)) {
-        stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); $('hearts-modal').classList.remove('hidden'); session = null; return;
+        stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); document.body.style.overflow = ''; $('hearts-modal').classList.remove('hidden'); session = null; return;
       }
       if (session.qIndex + 1 < session.questions.length) {
         stopAllAudio();
@@ -2146,10 +2151,10 @@
     $('close-hearts-modal').onclick = () => $('hearts-modal').classList.add('hidden');
     $('cancel-reset-btn').onclick = () => $('reset-modal').classList.add('hidden');
     $('confirm-reset-btn').onclick = () => { state = { ...DEF }; applyTheme(); save(); $('reset-modal').classList.add('hidden'); renderTab(); $('placement-intro-modal').classList.remove('hidden'); };
-    $('exit-lesson-btn').onclick = () => { stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); session = null; renderTab(); };
+    $('exit-lesson-btn').onclick = () => { stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); document.body.style.overflow = ''; session = null; renderTab(); };
     $('lesson-action-btn').onclick = () => {
       if (!session) return;
-      if (session.finished) { stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); session = null; renderTab(); }
+      if (session.finished) { stopAllAudio(); stopTimer(); $('lesson-overlay').classList.add('hidden'); document.body.style.overflow = ''; session = null; renderTab(); }
       else handleAction();
     };
     $$('[data-close-backdrop]').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) { stopAllAudio(); m.classList.add('hidden'); } }));

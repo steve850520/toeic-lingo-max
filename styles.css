@@ -349,17 +349,19 @@ a:hover { text-decoration: underline; }
 
 /* Segmented Tabs & Chips */
 .seg-bar {
-  display: flex; gap: 4px; padding: 4px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px;
   background: var(--surface); border: 1.5px solid var(--border);
-  border-radius: var(--radius-md); overflow-x: auto;
-  scrollbar-width: none;
+  border-radius: var(--radius-md);
 }
-.seg-bar::-webkit-scrollbar { display: none; }
 .seg-btn {
-  flex: 1; min-width: max-content; min-height: 38px;
-  padding: 6px 12px; border-radius: 12px;
-  font-size: 12px; font-weight: 800; color: var(--text-3);
+  min-height: 38px;
+  padding: 6px 4px; border-radius: 12px;
+  font-size: 11px; font-weight: 800; color: var(--text-3);
   transition: background .15s, color .15s;
+  text-align: center; white-space: nowrap;
+}
+@media (min-width: 520px) {
+  .seg-btn { font-size: 12px; padding: 6px 10px; }
 }
 .seg-btn.active { background: var(--sky); color: #fff; }
 .seg-btn.active-max { background: linear-gradient(135deg, #1e1b4b, #4338ca, #0ea5e9); color: #fff; }
@@ -439,11 +441,8 @@ a:hover { text-decoration: underline; }
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   padding: 15px;
-  font-size: 14px; line-height: 1.68;
+  font-size: 14px; line-height: 1.72;
   white-space: pre-line;
-  max-height: 280px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
 }
 .evidence-mark {
   background: #fef08a;
@@ -521,8 +520,8 @@ a:hover { text-decoration: underline; }
 
 /* Interactive Word Tokens */
 .word-token {
-  border-bottom: 2px dotted var(--text-4);
-  cursor: pointer; border-radius: 4px; padding: 0 2px;
+  border-bottom: 1.5px dotted var(--text-4);
+  cursor: pointer; border-radius: 2px; padding: 0;
   transition: background .12s, border-color .12s;
 }
 .word-token.unfamiliar { border-bottom-color: var(--amber); }
