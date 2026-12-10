@@ -1,4 +1,4 @@
-/* TOEIC Lingo Max v2.0 — iOS Studio Audio & Bug-Free PWA Engine */
+/* TOEIC Lingo Max v3.0 — Duolingo-Grade Adaptive Engine, 11,000+ Bank & Full Translations */
 (() => {
   'use strict';
 
@@ -16,7 +16,6 @@
     'mixed': { label: '🌍 四國混音', pre: [], pref: [] }
   };
   const REAL_ACCENTS = ['en-US', 'en-GB', 'en-AU', 'en-CA'];
-  // Block ALL robotic/novelty/Eloquence voices on iOS & Desktop so fallback speech never sounds weird
   const BANNED_VOICES = [
     'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'compact',
     'eddy', 'espeak', 'flo', 'fred', 'good news', 'grandma', 'grandpa', 'jester',
@@ -34,7 +33,7 @@
     '7': 'Part 7 閱讀測驗'
   };
 
-  /* -------------------- Built-in 5,000 Dynamic Zero-Repeat Bank -------------------- */
+  /* -------------------- Built-in 5,000 Dynamic Bank (100% Translated Options & Full Sentences!) -------------------- */
   const B5K = {
     subj: 'The regional manager|區域經理;Our finance director|財務總監;The marketing team|行銷團隊;The senior engineer|資深工程師;Human resources|人資部門;The operations lead|營運負責人;Our Taipei branch|台北分公司;The procurement officer|採購專員;The executive board|執行董事會;The project coordinator|專案協調員;Our legal department|法務部;The warehouse supervisor|倉庫主管;The IT support desk|資訊服務台;The quality control unit|品管小組;Our overseas distributor|海外經銷商;The logistics partner|物流夥伴;The customer care team|客服團隊;The chief architect|首席架構師;The accounting office|會計辦公室;The product strategist|產品策略師;Our Tokyo headquarters|東京總部;The facilities manager|總務經理;The external auditor|外部稽核員;The sales representative|業務代表;The compliance committee|法遵委員會'.split(';').map((x) => x.split('|')),
     time: 'before Friday afternoon|在週五下午前;during the next quarter|在下一季度;by the end of this month|在本月底前;ahead of the annual summit|在年度峰會前;prior to the product launch|在產品發表會前;following the board review|在董事會審核後;within ten business days|在十個工作天內;starting next Monday morning|從下週一早上起'.split(';').map((x) => x.split('|')),
@@ -56,151 +55,221 @@
       ['reimburse', 'reimbursement', 'reimbursable', 'reimbursing', 'all approved airfare receipts', '核准機票收據', '報銷補償', 3]
     ],
     vs: [
-      ['complimentary', ['confidential', 'consecutive', 'defective'], '免費招待的', 'Guests attending {ev} will receive a ______ welcome kit at {loc}.', '參加{evZh}的賓客將在{locZh}獲得免費迎賓禮包。', 1],
-      ['mandatory', ['tentative', 'temporary', 'optional'], '強制的', 'Attendance at {ev} is ______ for all staff stationed at {loc}.', '派駐{locZh}的員工皆須強制參加{evZh}。', 1],
-      ['eligible', ['capable', 'suitable', 'available'], '符合資格的', 'Employees completing {ev} are ______ for a voucher at {loc}.', '完成{evZh}的員工符合資格在{locZh}領取禮券。', 1],
-      ['promptly', ['hardly', 'rarely', 'formerly'], '準時地', 'Please arrive ______ for {ev} scheduled to begin at {loc}.', '請準時抵達在{locZh}開始的{evZh}。', 1],
-      ['postponed', ['enclosed', 'exceeded', 'recruited'], '被延期', 'Due to a conflict, {ev} at {loc} has been ______ until next week.', '因行程衝突，{locZh}的{evZh}已延期至下週。', 1],
-      ['confidential', ['complimentary', 'preliminary', 'substantial'], '機密的', 'All documents distributed during {ev} at {loc} must remain strictly ______.', '{locZh}{evZh}發放的文件須嚴格保密。', 2],
-      ['substantial', ['defective', 'tentative', 'inaccessible'], '大幅的', 'After {ev} at {loc}, our division recorded a ______ increase in orders.', '在{locZh}舉辦{evZh}後，部門訂單大幅成長。', 2],
-      ['tentative', ['unanimous', 'consecutive', 'defective'], '暫定的', 'The timetable for {ev} at {loc} is currently ______ and may change.', '{locZh}{evZh}的時間表目前為暫定。', 2],
-      ['comply', ['obey', 'follow', 'observe'], '遵守（配 with）', 'Vendors joining {ev} at {loc} must ______ with all fire safety rules.', '參與{locZh}{evZh}的廠商須遵守消防規定。', 2],
-      ['accommodate', ['fluctuate', 'hesitate', 'incur'], '容納', 'The renovated hall at {loc} can ______ 300 guests for {ev}.', '{locZh}翻修後的會堂可容納三百位{evZh}賓客。', 2],
-      ['incur', ['renew', 'inspect', 'enclose'], '招致費用', 'Late cancellations for {ev} at {loc} will ______ a processing fee.', '逾期取消{locZh}{evZh}將產生手續費。', 3],
-      ['feasible', ['unanimous', 'defective', 'temporary'], '可行的', 'Consultants confirmed hosting {ev} at {loc} is financially ______.', '顧問確認在{locZh}舉辦{evZh}財務可行。', 3],
-      ['unanimous', ['tentative', 'preliminary', 'defective'], '全體一致的', 'The committee reached a ______ decision to host {ev} at {loc}.', '委員會一致決議於{locZh}舉辦{evZh}。', 3],
-      ['outstanding', ['outdated', 'outgoing', 'outspoken'], '傑出的', 'Team leaders were honored at {loc} during {ev} for ______ service.', '主管在{locZh}{evZh}因傑出服務獲表揚。', 2],
-      ['shortage', ['warranty', 'revenue', 'receipt'], '短缺', 'A temporary staff ______ forced organizers to adjust {ev} at {loc}.', '暫時人力短缺迫使主辦方調整{locZh}{evZh}。', 2],
-      ['warranty', ['shortage', 'itinerary', 'vacancy'], '保固', 'Devices showcased during {ev} at {loc} include a two-year ______.', '{locZh}{evZh}展示裝置皆附兩年保固。', 2],
-      ['credentials', ['recipes', 'receipts', 'vacancies'], '憑證', 'Please present digital ______ before entering {ev} at {loc}.', '進入{locZh}{evZh}前請出示數位憑證。', 3],
-      ['defective', ['effective', 'consecutive', 'comprehensive'], '有瑕疵的', 'Technicians replaced two ______ projectors prior to {ev} at {loc}.', '技師於{locZh}{evZh}前更換兩台故障投影機。', 2],
-      ['comprehensive', ['consecutive', 'defective', 'tentative'], '詳盡的', 'A ______ summary of {ev} at {loc} will be emailed to directors.', '{locZh}{evZh}的詳盡摘要將寄給總監。', 3],
-      ['disruption', ['promotion', 'demonstration', 'acquisition'], '中斷', 'Backup generators prevented any power ______ during {ev} at {loc}.', '備用發電機防止{locZh}{evZh}電力中斷。', 3]
+      ['complimentary', ['confidential', 'consecutive', 'defective'], '免費招待的', ['機密的', '連續的', '有瑕疵的'], 'Guests attending {ev} will receive a ______ welcome kit at {loc}.', '參加{evZh}的賓客將在{locZh}獲得免費招待的迎賓禮包。', 1],
+      ['mandatory', ['tentative', 'temporary', 'optional'], '強制必修的', ['暫定的', '暫時的', '選修非強制的'], 'Attendance at {ev} is ______ for all staff stationed at {loc}.', '所有派駐於{locZh}的員工皆須強制參加{evZh}。', 1],
+      ['eligible', ['capable', 'suitable', 'available'], '符合資格的', ['有能力的（配 of）', '合適的', '可取得的'], 'Employees completing {ev} are ______ for a voucher at {loc}.', '完成{evZh}的員工符合資格在{locZh}領取禮券。', 1],
+      ['promptly', ['hardly', 'rarely', 'formerly'], '準時迅速地', ['幾乎不', '很少', '以前、先前'], 'Please arrive ______ for {ev} scheduled to begin at {loc}.', '請準時抵達預定於{locZh}開始的{evZh}。', 1],
+      ['postponed', ['enclosed', 'exceeded', 'recruited'], '被延期', ['隨信附上', '超過', '招募'], 'Due to a conflict, {ev} at {loc} has been ______ until next week.', '由於行程衝突，在{locZh}舉行的{evZh}已延期至下週。', 1],
+      ['confidential', ['complimentary', 'preliminary', 'substantial'], '嚴格機密的', ['免費招待的', '初步的', '可觀的'], 'All documents distributed during {ev} at {loc} must remain strictly ______.', '在{locZh}{evZh}期間發放的所有文件都必須維持嚴格機密。', 2],
+      ['substantial', ['defective', 'tentative', 'inaccessible'], '大幅可觀的', ['有瑕疵的', '暫定的', '難以到達的'], 'After {ev} at {loc}, our division recorded a ______ increase in orders.', '在{locZh}舉辦{evZh}後，我們部門的訂單量出現了大幅成長。', 2],
+      ['tentative', ['unanimous', 'consecutive', 'defective'], '暫定的', ['全體一致的', '連續的', '有瑕疵的'], 'The timetable for {ev} at {loc} is currently ______ and may change.', '{locZh}{evZh}的時間表目前為暫定，仍可能變動。', 2],
+      ['comply', ['obey', 'follow', 'observe'], '遵守（搭 with）', ['服從（及物動詞不加 with）', '跟隨（不加 with）', '遵守（不加 with）'], 'Vendors joining {ev} at {loc} must ______ with all fire safety rules.', '參與{locZh}{evZh}的廠商必須遵守所有消防安全規定。', 2],
+      ['accommodate', ['fluctuate', 'hesitate', 'incur'], '容納', ['波動起伏', '猶豫', '招致費用'], 'The renovated hall at {loc} can ______ 300 guests for {ev}.', '{locZh}翻修後的會堂可為{evZh}容納三百位賓客。', 2],
+      ['incur', ['renew', 'inspect', 'enclose'], '招致（費用）', ['續約更新', '檢查視察', '隨函附上'], 'Late cancellations for {ev} at {loc} will ______ a processing fee.', '逾期取消{locZh}的{evZh}將會產生一筆手續費。', 3],
+      ['feasible', ['unanimous', 'defective', 'temporary'], '切實可行的', ['全體一致的', '有瑕疵的', '暫時的'], 'Consultants confirmed hosting {ev} at {loc} is financially ______.', '顧問確認在{locZh}舉辦{evZh}在財務上是可行的。', 3],
+      ['unanimous', ['tentative', 'preliminary', 'defective'], '全體一致的', ['暫定的', '初步的', '有瑕疵的'], 'The committee reached a ______ decision to host {ev} at {loc}.', '委員會達成全體一致的決議，將於{locZh}舉辦{evZh}。', 3],
+      ['outstanding', ['outdated', 'outgoing', 'outspoken'], '傑出卓越的', ['過時老舊的', '外向的／即將卸任的', '直言不諱的'], 'Team leaders were honored at {loc} during {ev} for ______ service.', '團隊主管們在{locZh}的{evZh}上因傑出服務而獲表揚。', 2],
+      ['shortage', ['warranty', 'revenue', 'receipt'], '短缺不足', ['保固', '營收', '收據'], 'A temporary staff ______ forced organizers to adjust {ev} at {loc}.', '暫時性的人力短缺迫使主辦單位調整在{locZh}的{evZh}。', 2],
+      ['warranty', ['shortage', 'itinerary', 'vacancy'], '保固期', ['短缺', '行程表', '職缺／空房'], 'Devices showcased during {ev} at {loc} include a two-year ______.', '於{locZh}{evZh}展示的裝置皆包含兩年保固。', 2],
+      ['credentials', ['recipes', 'receipts', 'vacancies'], '資格憑證', ['食譜', '收據', '職缺／空房'], 'Please present digital ______ before entering {ev} at {loc}.', '進入{locZh}的{evZh}前，請先出示數位憑證。', 3],
+      ['defective', ['effective', 'consecutive', 'comprehensive'], '故障有瑕疵的', ['有效的', '連續的', '詳盡全面的'], 'Technicians replaced two ______ projectors prior to {ev} at {loc}.', '技師在{locZh}的{evZh}開始前更換了兩台故障的投影機。', 2],
+      ['comprehensive', ['consecutive', 'defective', 'tentative'], '詳盡全面的', ['連續的', '有瑕疵的', '暫定的'], 'A ______ summary of {ev} at {loc} will be emailed to directors.', '關於{locZh}{evZh}的詳盡摘要將以電子郵件寄給各位總監。', 3],
+      ['disruption', ['promotion', 'demonstration', 'acquisition'], '中斷干擾', ['促銷／升遷', '產品展示', '企業併購'], 'Backup generators prevented any power ______ during {ev} at {loc}.', '備用發電機防止了{locZh}{evZh}期間發生任何電力中斷。', 3]
     ],
     ev: 'the annual trade summit|年度貿易峰會;the Q4 budget review|第四季預算會;the cybersecurity workshop|資安研討會;the leadership training|領導力培訓;the product demonstration|產品展示會;the regional sales forum|區域業務論壇;the supplier conference|供應商大會;the design exhibition|設計展覽會;the new-hire orientation|新人說明會;the sustainability briefing|永續簡報會'.split(';').map((x) => x.split('|')),
     loc: 'the Taipei Convention Center|台北會議中心;Conference Room B|B 會議室;our downtown headquarters|市中心總部;the East Wing Auditorium|東翼演講廳;the Grand Harbor Hotel|海港大飯店'.split(';').map((x) => x.split('|')),
     p2: [
-      ['Where will {ev} be held {day}?', '{dayZh}的{evZh}將在哪裡舉行？', 'At {loc} on the {floor}.', '在{floorZh}的{locZh}。', 'Yes, I printed the agenda.', 'About forty managers attended.', 'Where 問地點，應直接答場所位置。', 1],
-      ['Who is coordinating {ev} at {loc} {day}?', '誰正在統籌{dayZh}在{locZh}的{evZh}？', '{subj} is handling all arrangements.', '由{subjZh}負責所有安排。', 'It starts at nine sharp.', 'No, the room is booked.', 'Who 問負責人，應答人名或單位。', 1],
-      ['When does {ev} at {loc} begin {day}?', '{dayZh}在{locZh}的{evZh}幾點開始？', 'Right after lunch at 1:30 PM.', '午餐後下午一點半開始。', 'In the main auditorium.', 'Yes, it was informative.', 'When 問時間，應答具體時間點。', 1],
-      ['Did {subj} confirm the schedule for {ev} at {loc}?', '{subjZh}確認{locZh}{evZh}的行程了嗎？', 'Yes, an updated email went out ten minutes ago.', '是的，十分鐘前已寄出更新信。', 'In the lobby downtown.', 'About twenty-five copies.', 'Yes/No 問句詢問是否已確認。', 1],
-      ['Could you send {subj} the slide deck for {ev} at {loc}?', '你能把{locZh}{evZh}簡報寄給{subjZh}嗎？', 'Sure, I will attach and email it right away.', '沒問題，我立刻附上寄出。', 'The projector is on the {floor}.', 'No, the deck is wood.', '回應請求，答應立刻寄出最自然。', 2],
-      ['Why was {ev} moved to {loc} {day}?', '為什麼{dayZh}的{evZh}改到{locZh}？', 'Because registration exceeded room capacity.', '因為報名人數超過原本容納上限。', 'Next Thursday afternoon.', 'Yes, I moved the boxes.', 'Why 問原因，答場地人數超額。', 2],
-      ['Hasn’t {subj} submitted the budget for {ev} at {loc} yet?', '{subjZh}還沒交{locZh}{evZh}的預算嗎？', 'They are waiting for one final vendor quote.', '他們還在等最後一家廠商報價。', 'It is on the {floor}.', 'Yes, fifty dollars.', '否定問句的間接回應。', 2],
-      ['Should we finalize catering for {ev} at {loc} {day} or wait?', '我們該{dayZh}敲定{locZh}{evZh}外燴，還是再等？', 'Let’s confirm early; the caterer needs 48 hours notice.', '提早確認吧，廠商需提前 48 小時通知。', 'Yes, I ordered lunch.', 'On the {floor}.', 'A or B 選擇問句不可答 Yes/No。', 3],
-      ['How long will {ev} at {loc} last {day}?', '{dayZh}{locZh}的{evZh}會持續多久？', 'Roughly two hours, including Q&A.', '大約兩小時含問答。', 'Two kilometers away.', 'Yes, the last session.', 'How long 問持續時間長度。', 2],
-      ['Would you mind proofreading the notice for {ev} at {loc} for {subj}?', '介意幫{subjZh}校對{locZh}{evZh}公告嗎？', 'Not at all; forward the draft to my inbox now.', '一點也不介意，現在轉寄給我吧。', 'Yes, on the {floor}.', 'Announced last month.', 'Would you mind 答 Not at all 表樂意。', 3]
+      ['Where will {ev} be held {day}?', '{dayZh}的{evZh}將在哪裡舉行？', 'At {loc} on the {floor}.', '在{floorZh}的{locZh}。', 'Yes, I printed the agenda.', '是的，我把議程印出來了。', 'About forty managers attended.', '大約有四十位經理出席。', 'Where 問地點，應直接答場所位置。', 1],
+      ['Who is coordinating {ev} at {loc} {day}?', '誰正在統籌{dayZh}在{locZh}的{evZh}？', '{subj} is handling all arrangements.', '由{subjZh}負責所有安排。', 'It starts at nine sharp.', '九點整準時開始。', 'No, the room is booked.', '不，房間已經被訂走了。', 'Who 問負責人，應答人名或單位。', 1],
+      ['When does {ev} at {loc} begin {day}?', '{dayZh}在{locZh}的{evZh}幾點開始？', 'Right after lunch at 1:30 PM.', '午餐過後下午一點半開始。', 'In the main auditorium.', '在主演講廳裡。', 'Yes, it was informative.', '是的，內容非常豐富。', 'When 問時間，應答具體時間點。', 1],
+      ['Did {subj} confirm the schedule for {ev} at {loc}?', '{subjZh}確認{locZh}{evZh}的行程了嗎？', 'Yes, an updated email went out ten minutes ago.', '有的，十分鐘前已寄出更新通知信。', 'In the lobby downtown.', '在市中心的大廳。', 'About twenty-five copies.', '大約二十五份。', 'Yes/No 問句詢問是否已確認。', 1],
+      ['Could you send {subj} the slide deck for {ev} at {loc}?', '你能把{locZh}{evZh}的簡報寄給{subjZh}嗎？', 'Sure, I will attach and email it right away.', '沒問題，我立刻附加檔案寄出。', 'The projector is on the {floor}.', '投影機在{floorZh}。', 'No, the deck is wood.', '不，甲板是木頭做的。', '回應請求，答應立刻寄出最自然。', 2],
+      ['Why was {ev} moved to {loc} {day}?', '為什麼{dayZh}的{evZh}改到{locZh}舉行？', 'Because registration exceeded room capacity.', '因為報名人數超過原本會議室的容納上限。', 'Next Thursday afternoon.', '下週四下午。', 'Yes, I moved the boxes.', '是的，我搬了那些箱子。', 'Why 問原因，答場地人數超額。', 2],
+      ['Hasn’t {subj} submitted the budget for {ev} at {loc} yet?', '{subjZh}還沒提交{locZh}{evZh}的預算嗎？', 'They are waiting for one final vendor quote.', '他們還在等最後一家廠商的報價。', 'It is on the {floor}.', '它在{floorZh}。', 'Yes, fifty dollars.', '是的，五十美元。', '否定問句的間接回應。', 2],
+      ['Should we finalize catering for {ev} at {loc} {day} or wait?', '我們該{dayZh}敲定{locZh}{evZh}的外燴，還是再等等？', 'Let’s confirm early; the caterer needs 48 hours notice.', '我們提早確認吧，外燴廠商需要提前 48 小時通知。', 'Yes, I ordered lunch.', '是的，我訂了午餐。', 'On the {floor}.', '在{floorZh}。', 'A or B 選擇問句不可答 Yes/No。', 3],
+      ['How long will {ev} at {loc} last {day}?', '{dayZh}在{locZh}的{evZh}會持續多久？', 'Roughly two hours, including Q&A.', '大約兩個小時，包含問答時間。', 'Two kilometers away.', '距離兩公里遠。', 'Yes, the last session.', '是的，最後一場。', 'How long 問持續時間長度。', 2],
+      ['Would you mind proofreading the notice for {ev} at {loc} for {subj}?', '你介意幫{subjZh}校對{locZh}{evZh}的公告嗎？', 'Not at all; forward the draft to my inbox now.', '一點也不介意，現在把草稿轉寄到我信箱吧。', 'Yes, on the {floor}.', '是的，在{floorZh}。', 'Announced last month.', '上個月宣布的。', 'Would you mind 答 Not at all 表樂意。', 3]
     ]
   };
   const DYNAMIC_5000_COUNT = 5000;
 
-  /* -------------------- 4-Unit Full TOEIC Part 1–7 Curriculum -------------------- */
-  const UNITS = [
+  /* -------------------- 10-Section Duolingo Progressive Escalation Curriculum (300 -> 990!) -------------------- */
+  const SECTIONS = [
     {
-      id: 'u1', title: 'Unit 1：Part 1 照片與 Part 2 應答基礎', sub: '實景照片真人聽力、Wh- 問句與高頻辦公室用語', min: 0, color: '#58CC02', shadow: '#46A302',
+      id: 's1', num: 1, title: '第 1 區：職場破冰暖身', badge: 'TOEIC 300–380', min: 0, baseScore: 330, color: '#58CC02', shadow: '#46A302',
+      sub: '從零建立信心！基礎辦公單字配對、短句拼組與直球問答',
       guide: {
-        g: [
-          ['Part 1 照片描述秘訣', '先看人物動作（is + V-ing）再看物品狀態（has been / is being + Vpp），留意同音陷阱字。'],
-          ['Part 2 Wh- 問句', 'Where 問地點、Who 問人、When 問時間，聽到 Yes/No 選項直接刪除。']
-        ],
-        v: ['agenda', 'approve', 'confirm', 'conference']
+        g: [['破冰建立信心原則', '多益初學不用背長難句！先抓準 Who（誰）、Where（哪裡）、When（何時）三個關鍵詞就能穩拿基本分。'], ['助動詞 + 原形動詞', 'will / can / please 後方永遠接原形動詞（例如 leave / approve / confirm）。']],
+        v: ['office', 'meeting', 'confirm', 'schedule']
       },
       lessons: [
-        { id: 'u1-l1', title: 'Part 1 職場照片聽力', part: '1', diff: '400', label: 'Part 1 照片', xp: 35, count: 5 },
-        { id: 'u1-l2', title: 'Part 2 基礎應答問題', part: '2', diff: '400', label: 'Part 2 聽力', xp: 35, count: 6 },
-        { id: 'u1-l3', title: 'Part 5 核心詞性基礎', part: '5', diff: '400', label: 'Part 5 文法', xp: 40, count: 6 }
+        { id: 's1-l1', title: '辦公室打招呼與時間', parts: ['2', '5'], score: 320, icon: '🌱' },
+        { id: 's1-l2', title: '地點位置與日常請求', parts: ['2', '5'], score: 345, icon: '📍' },
+        { id: 's1-l3', title: '兩行簡訊與門市告示', parts: ['7', '5'], score: 370, icon: '📱' }
       ]
     },
     {
-      id: 'u2', title: 'Unit 2：Part 3 雙人對話與 Part 5 文法', sub: '真人男女雙聲道實境對話、採購物流與動詞時態', min: 520, color: '#1CB0F6', shadow: '#1482B8',
+      id: 's2', num: 2, title: '第 2 區：會議與日常行程', badge: 'TOEIC 380–460', min: 380, baseScore: 415, color: '#1CB0F6', shadow: '#1482B8',
+      sub: '職場實景照片聽力、會議室預訂與日常雙人短對話',
       guide: {
-        g: [
-          ['Part 3 對話搶分策略', '播音前先掃讀題幹！題目順序通常與對話時間軸一致。'],
-          ['be responsible for / comply with', '介系詞固定搭配是 Part 5 必考送分題。']
-        ],
-        v: ['invoice', 'inventory', 'warranty', 'delivery']
+        g: [['Part 1 照片聽力訣竅', '聽到正在進行的動作（is/are + V-ing），先確認照片裡真的「有人」在做這件事！'], ['選擇問句 A or B', '聽到 or 的選擇問句，看到 Yes / No 開頭的選項直接刪掉！']],
+        v: ['agenda', 'approve', 'chair', 'printer']
       },
       lessons: [
-        { id: 'u2-l1', title: 'Part 3 雙人商務對話', part: '3', diff: '600', label: 'Part 3 對話', xp: 45, count: 6 },
-        { id: 'u2-l2', title: 'Part 5 時態與連接詞', part: '5', diff: '600', label: 'Part 5 文法', xp: 40, count: 6 },
-        { id: 'u2-l3', title: 'Part 2 進階間接應答', part: '2', diff: '600', label: 'Part 2 聽力', xp: 40, count: 6 }
+        { id: 's2-l1', title: '職場實景照片入門', parts: ['1', '2'], score: 395, icon: '📷' },
+        { id: 's2-l2', title: '會議安排與選擇問答', parts: ['2', '3'], score: 425, icon: '📅' },
+        { id: 's2-l3', title: '茶水間與備忘錄短讀', parts: ['6', '7'], score: 450, icon: '☕' }
       ]
     },
     {
-      id: 'u3', title: 'Unit 3：Part 4 獨白與 Part 6 段落填空', sub: '多國口音廣播獨白、商務信件插入句訓練', min: 650, color: '#CE82FF', shadow: '#9333EA',
+      id: 's3', num: 3, title: '第 3 區：訂單、採購與接待', badge: 'TOEIC 460–540', min: 460, baseScore: 495, color: '#14B8A6', shadow: '#0F766E',
+      sub: '飯店入住、包裹簽收、基礎詞性（名詞/形容詞）直覺判斷',
       guide: {
-        g: [
-          ['Part 4 獨白關鍵字', '開頭 2 句常考「講者身分 / 目的」，結尾常考「聽眾接下來要做什麼」。'],
-          ['Part 6 句子插入題', '抓緊空格前後的代名詞（this / they / for that reason）與轉折詞。']
-        ],
-        v: ['mandatory', 'confidential', 'feasible', 'schedule']
+        g: [['冠詞 a/an/the + 名詞', '看到空格前有 a / the / 所有格（your/our），後面接著介系詞（of/in/for），空格 95% 填名詞！'], ['Would you mind...?', '回答 Not at all! 代表「一點也不介意＝很樂意幫忙」。']],
+        v: ['delivery', 'package', 'hotel', 'invoice']
       },
       lessons: [
-        { id: 'u3-l1', title: 'Part 4 公告與簡報獨白', part: '4', diff: '600', label: 'Part 4 獨白', xp: 45, count: 6 },
-        { id: 'u3-l2', title: 'Part 6 商務書信克漏字', part: '6', diff: '600', label: 'Part 6 段落', xp: 45, count: 4 },
-        { id: 'u3-l3', title: 'Part 5 進階商務字彙', part: '5', diff: '800', label: 'Part 5 字彙', xp: 50, count: 6 }
+        { id: 's3-l1', title: '包裹快遞與櫃台接待', parts: ['3', '2'], score: 475, icon: '📦' },
+        { id: 's3-l2', title: '名詞與形容詞秒殺位', parts: ['5'], score: 500, icon: '🧩' },
+        { id: 's3-l3', title: '出貨通知信與折價券', parts: ['6', '7'], score: 525, icon: '🏷️' }
       ]
     },
     {
-      id: 'u4', title: 'Unit 4：Part 7 閱讀與 800+ 金色證書衝刺', sub: '單篇/雙篇商務文件、證據句定位與誘答破解', min: 760, color: '#FF9600', shadow: '#CC7800',
+      id: 's4', num: 4, title: '第 4 區：商務書信與雙人對話', badge: 'TOEIC 540–610', min: 540, baseScore: 575, color: '#8B5CF6', shadow: '#6D28D9',
+      sub: '真人男女雙聲道對話、電話留言廣播、時態與常用介系詞',
       guide: {
-        g: [
-          ['Part 7 同義替換定位', '先讀問題關鍵字回原文找證據句；注意 NOT / EXCEPT 與日期條件限制。'],
-          ['多篇文章交叉比對', '雙篇/三篇文章至少有一題需要將 A 文日期或品項對照 B 文價格或表格。']
-        ],
-        v: ['reimburse', 'expedite', 'disruption', 'unanimous']
+        g: [['Part 3 雙聲道對話節奏', '第一題通常在對話前兩句就出現答案，第二題在中間，第三題常考「接下來要做什麼」。'], ['by vs. until', 'by Friday＝週五前「完成」；until Friday＝狀態「持續到」週五為止。']],
+        v: ['schedule', 'reservation', 'confirm', 'client']
       },
       lessons: [
-        { id: 'u4-l1', title: 'Part 7 商務公告與郵件', part: '7', diff: '600', label: 'Part 7 閱讀', xp: 50, count: 4 },
-        { id: 'u4-l2', title: 'Part 7 金色證書證據判讀', part: '7', diff: '800', label: 'Part 7 高階', xp: 60, count: 4 },
-        { id: 'u4-l3', title: 'Part 1–7 全題型衝刺', part: 'all', diff: '800', label: '全題型衝刺', xp: 65, count: 8 }
+        { id: 's4-l1', title: '雙聲道會議與聚餐協調', parts: ['3'], score: 555, icon: '🎧' },
+        { id: 's4-l2', title: '電話留言與商場廣播', parts: ['4', '2'], score: 575, icon: '📢' },
+        { id: 's4-l3', title: '動詞時態與介系詞搭配', parts: ['5', '6'], score: 600, icon: '✉️' }
+      ]
+    },
+    {
+      id: 's5', num: 5, title: '第 5 區：人資招募與差旅報銷', badge: 'TOEIC 610–670', min: 610, baseScore: 640, color: '#F59E0B', shadow: '#B45309',
+      sub: 'Part 2 間接應答入門、同字根四選一詞性變化、報銷與招生公告',
+      guide: {
+        g: [['Part 2 間接應答黃金句', '聽到「我還在等資料 / 尚未決定 (hasn\'t been decided) / 請問某人」，往往就是高分正解！'], ['be eligible for', '符合……資格，人資福利與補助題必考片語。']],
+        v: ['eligible', 'reimburse', 'candidate', 'receipts']
+      },
+      lessons: [
+        { id: 's5-l1', title: '間接應答與直述句回應', parts: ['2'], score: 620, icon: '💬' },
+        { id: 's5-l2', title: '同字根詞性變化特訓', parts: ['5'], score: 640, icon: '🔤' },
+        { id: 's5-l3', title: '工作坊招生與保固信件', parts: ['7', '6'], score: 665, icon: '💼' }
+      ]
+    },
+    {
+      id: 's6', num: 6, title: '第 6 區：廣播獨白與物流營運', badge: 'TOEIC 670–730', min: 670, baseScore: 700, color: '#EC4899', shadow: '#BE185D',
+      sub: '機場登機與內部公告獨白、連接詞 vs 介系詞分流、營運管理字彙',
+      guide: {
+        g: [['because vs. because of', 'because / although 後接「主詞＋動詞完整子句」；because of / despite 後接「名詞片語」。'], ['Part 4 機場/交通廣播', '特別留意班機超賣補償（voucher）、月台或登機門變更與延誤分鐘數。']],
+        v: ['inventory', 'shipment', 'disruption', 'warranty']
+      },
+      lessons: [
+        { id: 's6-l1', title: '機場與廠區廣播獨白', parts: ['4', '1'], score: 685, icon: '✈️' },
+        { id: 's6-l2', title: '連接詞與副詞精準判斷', parts: ['5'], score: 705, icon: '🔗' },
+        { id: 's6-l3', title: '會籍續約與客服克漏字', parts: ['6', '7'], score: 725, icon: '📋' }
+      ]
+    },
+    {
+      id: 's7', num: 7, title: '第 7 區：供應商協商與客訴處理', badge: 'TOEIC 730–790', min: 730, baseScore: 760, color: '#0EA5E9', shadow: '#0369A1',
+      sub: '商展與門市動線對話、Part 6 句子插入題、退換貨條件閱讀',
+      guide: {
+        g: [['Part 6 句子插入題', '先看選項句裡的代名詞（this / they / also / for that reason）能否精準扣住前後句因果！'], ['expedite / defective', '客訴題兩大高頻字：defective（有瑕疵）→ expedite replacement（加急補寄）。']],
+        v: ['expedite', 'defective', 'negotiate', 'complimentary']
+      },
+      lessons: [
+        { id: 's7-l1', title: '供應商急件與排程協商', parts: ['3', '2'], score: 745, icon: '🤝' },
+        { id: 's7-l2', title: '段落句子插入與轉折詞', parts: ['6', '5'], score: 765, icon: '📝' },
+        { id: 's7-l3', title: '退換貨與例外條件判讀', parts: ['7'], score: 785, icon: '🔍' }
+      ]
+    },
+    {
+      id: 's8', num: 8, title: '第 8 區：金色證書門檻突破', badge: 'TOEIC 790–850', min: 790, baseScore: 820, color: '#F97316', shadow: '#C2410C',
+      sub: '800+ 高誘答字彙辨析、口語語氣推論題、原文黃底證據句定位',
+      guide: {
+        g: [['Part 3 口語弦外之音', '考 What does the speaker mean when saying... 時，必從前後一句的「顧慮或反轉」找真正意圖。'], ['Part 7 同義改寫定位', '原文 up to six days → 選項 maximum of six days；原文 forfeited → 選項 rejected。']],
+        v: ['mandatory', 'confidential', 'feasible', 'substantial']
+      },
+      lessons: [
+        { id: 's8-l1', title: '口語弦外之音與高階應答', parts: ['2', '3'], score: 805, icon: '🎯' },
+        { id: 's8-l2', title: '金色證書高誘答商務字彙', parts: ['5'], score: 825, icon: '🏅' },
+        { id: 's8-l3', title: '原文證據句精準定位', parts: ['7'], score: 845, icon: '📌' }
+      ]
+    },
+    {
+      id: 's9', num: 9, title: '第 9 區：跨部門策略與雙篇閱讀', badge: 'TOEIC 850–920', min: 850, baseScore: 880, color: '#6366F1', shadow: '#4338CA',
+      sub: '四國口音產品藍圖簡報、資安政策公告、雙篇圖表交叉推論',
+      guide: {
+        g: [['雙篇圖表交叉比對法', '先在第一篇圈出「3 個篩選條件（人數/預算/日期）」，再去第二篇表格逐一刪去不符列！'], ['被動完成與分詞構句', '留意主詞是「人」還是「物/政策」，政策與憑證常搭配 be deactivated / be implemented。']],
+        v: ['implement', 'unanimous', 'comprehensive', 'credentials']
+      },
+      lessons: [
+        { id: 's9-l1', title: '產品策略簡報與四國口音', parts: ['4', '3'], score: 865, icon: '🌍' },
+        { id: 's9-l2', title: '高階語態與資安政策填空', parts: ['5', '6'], score: 885, icon: '🛡️' },
+        { id: 's9-l3', title: '雙篇郵件與表格交叉推論', parts: ['7'], score: 910, icon: '📊' }
+      ]
+    },
+    {
+      id: 's10', num: 10, title: '第 10 區：多益滿分傳奇殿堂', badge: 'TOEIC 920–990', min: 910, baseScore: 940, color: '#9333EA', shadow: '#6B21A8',
+      sub: '全題型高分陷阱總決戰、盲聽考場實戰與 990 滿分綜合衝刺',
+      guide: {
+        g: [['990 滿分時間分配', 'Part 5 每題控制在 20 秒內秒殺，把寶貴時間留給 Part 7 雙篇與三篇交叉閱讀！'], ['高階陷阱防禦', '注意 unless（除非）、except（除了）、not eligible（不符資格）等否定反轉詞。']],
+        v: ['incur', 'streamline', 'allocate', 'procurement']
+      },
+      lessons: [
+        { id: 's10-l1', title: '高分盲聽與間接陷阱決戰', parts: ['1', '2', '3', '4'], score: 925, icon: '⚡' },
+        { id: 's10-l2', title: '高難度文法字彙極速秒殺', parts: ['5', '6'], score: 945, icon: '🔥' },
+        { id: 's10-l3', title: '990 金色滿分全真總衝刺', parts: ['1', '2', '3', '4', '5', '6', '7'], score: 965, icon: '👑' }
       ]
     }
   ];
 
   const ROLEPLAY = [
     {
-      id: 'rp1', title: '商務會議臨時改期', partner: 'David（產品部經理）', avatar: '👨‍💼', level: 'TOEIC 600–700', desc: '練習禮貌提出會議改期並主動確認新議程。',
+      id: 'rp1', title: '商務會議臨時改期', partner: 'David（產品部經理）', avatar: '👨‍💼', level: 'TOEIC 550–650', desc: '練習禮貌提出會議改期並主動確認新議程。',
       turns: [
-        { p: 'Hi! Are we still on for the quarterly budget review at 2:00 PM today?', pZ: '嗨！我們今天下午兩點的季度預算會照常嗎？', ch: [['Actually, could we reschedule it to 4:00 PM? A client call just came up.', '最佳商務回應', '非常道地！reschedule 與 came up 展現專業度。', 100], ['No, I am busy at 2:00 PM. Change to 4:00 PM.', '語氣偏直接', '建議加上 Could we... 會更有職場禮貌。', 75]] },
-        { p: '4:00 PM works for me. Should I update the calendar invite?', pZ: '下午四點可以，要我更新行事曆邀請嗎？', ch: [["That would be great, thank you! I'll send out the revised agenda shortly.", '滿分回應', '主動補充 revised agenda（修訂版議程），非常加分！', 100], ['Yes, please tell everyone.', '可再更具體', '加上感謝與議程更新會更完整。', 80]] }
+        { p: 'Hi! Are we still on for the quarterly budget review at 2:00 PM today?', pZ: '嗨！我們今天下午兩點的季度預算會照常嗎？', ch: [['Actually, could we reschedule it to 4:00 PM? A client call just came up.', '實際上，我們能改到下午四點嗎？剛剛臨時有一通客戶電話。', '最佳商務回應', '非常道地！reschedule 與 came up 展現專業度。', 100], ['No, I am busy at 2:00 PM. Change to 4:00 PM.', '不行，我兩點很忙。改成四點。', '語氣偏直接', '建議加上 Could we... 會更有職場禮貌。', 75]] },
+        { p: '4:00 PM works for me. Should I update the calendar invite?', pZ: '下午四點可以，要我更新行事曆邀請嗎？', ch: [["That would be great, thank you! I'll send out the revised agenda shortly.", '那太好了，謝謝你！我稍後會寄出修訂版議程。', '滿分回應', '主動補充 revised agenda（修訂版議程），非常加分！', 100], ['Yes, please tell everyone.', '好，請告訴大家。', '可再更具體', '加上感謝與議程更新會更完整。', 80]] }
       ]
     },
     {
       id: 'rp2', title: '供應商貨物延遲交涉', partner: 'Claire（物流供應商）', avatar: '👩‍💼', level: 'TOEIC 700–800', desc: '處理海外出貨延誤，要求加急配送（expedite）。',
       turns: [
-        { p: 'Hello, this is Claire from Apex Logistics. Your shipment will be delayed by three business days due to port congestion.', pZ: '你好，我是 Apex 物流的 Claire。因港口壅塞，貴公司貨物將延誤三個工作天。', ch: [['Thanks for the prompt update. Is there any way to expedite at least half of the order?', '高分協商回應', '先致謝再提出分段加急（expedite），極具談判專業度！', 100], ['That is terrible! Send it tomorrow.', '語氣過於強硬', '職場溝通宜先確認替代方案或加急可行性。', 70]] },
-        { p: 'We can ship fifty units by air freight tomorrow morning at no extra charge.', pZ: '我們可以明天一早免費空運五十組給您。', ch: [['We appreciate your flexibility. Please email me the tracking number once it departs.', '滿分收尾', 'appreciate your flexibility 與 tracking number 是多益高頻職場用語。', 100], ['Okay, thank you.', '略顯簡短', '確認追蹤編號（tracking number）能確保後續追蹤。', 80]] }
+        { p: 'Hello, this is Claire from Apex Logistics. Your shipment will be delayed by three business days due to port congestion.', pZ: '你好，我是 Apex 物流的 Claire。因港口壅塞，貴公司貨物將延誤三個工作天。', ch: [['Thanks for the prompt update. Is there any way to expedite at least half of the order?', '謝謝即時通知。有辦法至少先將一半的訂單加急出貨嗎？', '高分協商回應', '先致謝再提出分段加急（expedite），極具談判專業度！', 100], ['That is terrible! Send it tomorrow.', '太糟了吧！明天就寄來。', '語氣過於強硬', '職場溝通宜先確認替代方案或加急可行性。', 70]] },
+        { p: 'We can ship fifty units by air freight tomorrow morning at no extra charge.', pZ: '我們可以明天一早免費空運五十組給您。', ch: [['We appreciate your flexibility. Please email me the tracking number once it departs.', '非常感謝你們的彈性配合。貨物發出後請將追蹤編號寄給我。', '滿分收尾', 'appreciate your flexibility 與 tracking number 是多益高頻職場用語。', 100], ['Okay, thank you.', '好的，謝謝。', '略顯簡短', '確認追蹤編號（tracking number）能確保後續追蹤。', 80]] }
       ]
     },
     {
       id: 'rp3', title: '客戶瑕疵商品退換貨', partner: 'Marcus（企業客戶）', avatar: '🧑‍💻', level: 'TOEIC 650–750', desc: '安撫客戶情緒並說明免費補寄與保固流程。',
       turns: [
-        { p: 'Two of the projectors we ordered for Friday’s seminar arrived defective.', pZ: '我們為週五研討會訂購的投影機有兩台送來時就有瑕疵。', ch: [['I sincerely apologize for the inconvenience. We will dispatch two replacement units today.', '滿分客服應對', 'sincerely apologize + dispatch replacement units 完美命中多益客服場景！', 100], ['You can return them next week for a refund.', '無法解決急迫需求', '客戶週五就要開研討會，當日補寄才是最佳解。', 72]] },
-        { p: 'Will they arrive before Thursday afternoon? We need time to test them.', pZ: '它們會在週四下午前送達嗎？我們需要時間測試。', ch: [['Yes, we are upgrading your order to overnight courier at our expense.', '滿分承諾', 'at our expense（由我方負擔費用）非常道地。', 100], ['I hope so, maybe Thursday.', '缺乏把握', '面對客戶應提供明確配送方式（overnight courier）。', 75]] }
+        { p: 'Two of the projectors we ordered for Friday’s seminar arrived defective.', pZ: '我們為週五研討會訂購的投影機有兩台送來時就有瑕疵。', ch: [['I sincerely apologize for the inconvenience. We will dispatch two replacement units today.', '對於造成的不便我深表歉意。我們今天就會寄出兩台替換新機。', '滿分客服應對', 'sincerely apologize + dispatch replacement units 完美命中多益客服場景！', 100], ['You can return them next week for a refund.', '你可以下週退回來辦退款。', '無法解決急迫需求', '客戶週五就要開研討會，當日補寄才是最佳解。', 72]] },
+        { p: 'Will they arrive before Thursday afternoon? We need time to test them.', pZ: '它們會在週四下午前送達嗎？我們需要時間測試。', ch: [['Yes, we are upgrading your order to overnight courier at our expense.', '會的，我們將由我方負擔費用，把您的訂單升級為隔夜急件快遞。', '滿分承諾', 'at our expense（由我方負擔費用）非常道地。', 100], ['I hope so, maybe Thursday.', '希望如此，也許週四會到吧。', '缺乏把握', '面對客戶應提供明確配送方式（overnight courier）。', 75]] }
       ]
     },
     {
-      id: 'rp4', title: '出差費用報銷確認', partner: 'Hannah（會計專員）', avatar: '👩‍💻', level: 'TOEIC 550–650', desc: '確認收據截止日與報銷入帳時間。',
+      id: 'rp4', title: '出差費用報銷確認', partner: 'Hannah（會計專員）', avatar: '👩‍💻', level: 'TOEIC 500–620', desc: '確認收據截止日與報銷入帳時間。',
       turns: [
-        { p: 'Hi, I noticed your Tokyo trip expense form is missing the hotel receipt.', pZ: '嗨，我注意到你東京出差的報銷單少了飯店收據。', ch: [['Sorry about that! I just located the digital copy and will upload it within an hour.', '滿分回應', '明確告知補件時間（within an hour）與電子收據。', 100], ['Do I really need the receipt?', '不符合規定', '公司報銷通常強制要求收據憑證。', 70]] },
-        { p: 'Once uploaded before Friday at 5 PM, reimbursement will appear in next month’s payroll.', pZ: '只要週五下午五點前上傳，報銷金額就會隨下個月薪資發放。', ch: [['Got it, I will submit it right away so it stays on schedule. Thanks for checking!', '滿分結尾', '簡潔有禮且確認截止時程。', 100], ['Fine, thanks.', '可更友善', '加上感謝對方提醒會更自然。', 82]] }
+        { p: 'Hi, I noticed your Tokyo trip expense form is missing the hotel receipt.', pZ: '嗨，我注意到你東京出差的報銷單少了飯店收據。', ch: [['Sorry about that! I just located the digital copy and will upload it within an hour.', '不好意思！我剛找到電子檔收據了，一小時內就會上傳。', '滿分回應', '明確告知補件時間（within an hour）與電子收據。', 100], ['Do I really need the receipt?', '我真的需要附收據嗎？', '不符合規定', '公司報銷通常強制要求收據憑證。', 70]] },
+        { p: 'Once uploaded before Friday at 5 PM, reimbursement will appear in next month’s payroll.', pZ: '只要週五下午五點前上傳，報銷金額就會隨下個月薪資發放。', ch: [['Got it, I will submit it right away so it stays on schedule. Thanks for checking!', '收到，我馬上提交以確保趕上時程。謝謝妳幫忙檢查！', '滿分結尾', '簡潔有禮且確認截止時程。', 100], ['Fine, thanks.', '好喔，謝啦。', '可更友善', '加上感謝對方提醒會更自然。', 82]] }
       ]
     }
   ];
 
   const BOTS = [
-    ['Kevin_Taipei', '🦊', 520],
-    ['Emily_860Up', '🐱', 430],
-    ['Jason_Eng', '🐼', 340],
-    ['Yuki_TOEIC', '🐰', 260],
+    ['Kevin_Taipei', '🦊', 560],
+    ['Emily_860Up', '🐱', 445],
+    ['Jason_Eng', '🐼', 350],
+    ['Yuki_TOEIC', '🐰', 270],
     ['Alex_PM', '🦁', 195],
     ['Chloe_TW', '🐨', 140]
   ];
 
-  /* -------------------- Storage & State -------------------- */
-  const STORAGE_KEY = 'toeic_lingo_ios_v5';
-  const LEGACY_KEY = 'toeic_lingo_final_v4';
+  /* -------------------- Storage, Skill Rating & LRU History -------------------- */
+  const STORAGE_KEY = 'toeic_lingo_ios_v6';
+  const PREV_KEYS = ['toeic_lingo_ios_v5', 'toeic_lingo_final_v4'];
   const DEF = {
     isMaxMember: true,
     hasTakenPlacement: false,
@@ -209,10 +278,14 @@
     placementScore: null,
     placementListening: null,
     placementReading: null,
+    skillRating: 360, // Starts friendly at 360 so new learners build confidence & climb smoothly!
+    starterPresetChosen: false,
+    unlockedSectionIdx: 0,
     targetScore: 750,
+    dailyGoalXp: 50,
     accent: 'en-US',
     audioRate: 1.0,
-    blindPart1: true,
+    blindPart1: false, // Off by default for beginners; auto-enabled on Legendary or toggleable!
     blindPart2: false,
     darkMode: false,
     xp: 120,
@@ -228,10 +301,13 @@
     gems: 500,
     hearts: 5,
     xpBoostUntil: 0,
+    nodeCrowns: {}, // { 's1-l1': 0..4 } (1=Lv1, 2=Lv2, 3=Lv3, 4=Legendary)
+    claimedChests: [], // ['s1', 's2', ...]
+    passedSectionExams: [],
     completedLessons: [],
-    passedUnitExams: [],
     legendaryLessons: [],
-    seenQuestions: [],
+    seenQuestions: [], // Strictly ordered LRU array (oldest -> newest)
+    partStats: {}, // { '1': { ok:0, tot:0 }, ... }
     mistakes: [],
     masteredVocab: [],
     claimedQuests: [],
@@ -246,13 +322,14 @@
 
   let state = { ...DEF };
   let seenSet = new Set();
+  let seenIndexMap = new Map();
   let BANK = [];
   let BANK_BY_ID = new Map();
   let VOCAB = {};
+  let extLoaded = false;
   let swReady = false;
   let session = null;
   let _timerId = null;
-  let _recentPt = new Set();
   let _lastVocab = null;
   let _lastMistake = null;
   let flashcardState = null;
@@ -275,20 +352,31 @@
   const boostOn = () => state.xpBoostUntil > Date.now();
   const totalBankCount = () => BANK.length + DYNAMIC_5000_COUNT;
 
+  function rebuildSeenMaps() {
+    seenSet = new Set(state.seenQuestions);
+    seenIndexMap = new Map();
+    state.seenQuestions.forEach((id, idx) => seenIndexMap.set(id, idx));
+  }
+
+  function markQuestionSeen(id) {
+    if (!id || String(id).startsWith('duo_')) return;
+    if (seenSet.has(id)) {
+      state.seenQuestions = state.seenQuestions.filter((x) => x !== id);
+    }
+    state.seenQuestions.push(id);
+    if (state.seenQuestions.length > 7500) {
+      state.seenQuestions = state.seenQuestions.slice(-7500);
+    }
+    rebuildSeenMaps();
+  }
+
   function syncBodyScrollLock() {
-    const ids = ['lesson-overlay', 'placement-intro-modal', 'ios-guide-modal', 'guidebook-modal', 'explain-modal', 'word-popup-modal', 'hearts-modal', 'reset-modal'];
+    const ids = ['lesson-overlay', 'placement-intro-modal', 'ios-guide-modal', 'guidebook-modal', 'explain-modal', 'word-popup-modal', 'node-popover-modal', 'hearts-modal', 'reset-modal'];
     const anyOpen = ids.some((id) => { const el = $(id); return el && !el.classList.contains('hidden'); });
     document.body.style.overflow = anyOpen ? 'hidden' : '';
   }
-
-  function showModal(id) {
-    $(id)?.classList.remove('hidden');
-    syncBodyScrollLock();
-  }
-  function hideModal(id) {
-    $(id)?.classList.add('hidden');
-    syncBodyScrollLock();
-  }
+  function showModal(id) { $(id)?.classList.remove('hidden'); syncBodyScrollLock(); }
+  function hideModal(id) { $(id)?.classList.add('hidden'); syncBodyScrollLock(); }
 
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
@@ -296,13 +384,26 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (const pk of PREV_KEYS) {
+          raw = localStorage.getItem(pk);
+          if (raw) break;
+        }
+      }
       if (raw) state = { ...DEF, ...JSON.parse(raw) };
     } catch {}
     if (!Array.isArray(state.seenQuestions)) state.seenQuestions = [];
     if (!Array.isArray(state.mistakes)) state.mistakes = [];
     if (!Array.isArray(state.masteredVocab)) state.masteredVocab = [];
-    seenSet = new Set(state.seenQuestions);
+    if (!Array.isArray(state.claimedChests)) state.claimedChests = [];
+    if (!Array.isArray(state.passedSectionExams)) state.passedSectionExams = [];
+    if (!state.nodeCrowns || typeof state.nodeCrowns !== 'object') state.nodeCrowns = {};
+    if (!state.partStats || typeof state.partStats !== 'object') state.partStats = {};
+    if (!Number.isFinite(Number(state.skillRating))) {
+      state.skillRating = Number(state.placementScore) || 360;
+    }
+    rebuildSeenMaps();
 
     const td = todayStr();
     if (!state.lastActiveDate) {
@@ -340,7 +441,7 @@
     $('toast-msg').textContent = msg;
     $('toast-box').classList.remove('hidden');
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => $('toast-box').classList.add('hidden'), 2600);
+    window._toastTimer = setTimeout(() => $('toast-box').classList.add('hidden'), 2700);
   }
 
   /* -------------------- Built-in Confetti -------------------- */
@@ -433,7 +534,6 @@
       else st.textContent = '🎙️ 真人神經網路錄音就緒';
     }
 
-    // Real-time dialogue bubble highlight for Part 3!
     if (Array.isArray(playerActiveCues) && player && playerActiveCues.length >= 2) {
       const t = player.currentTime;
       const activeIdx = playing ? playerActiveCues.findIndex(([s, e]) => t >= s - 0.15 && t <= e + 0.25) : -1;
@@ -456,13 +556,9 @@
     player.addEventListener('pause', syncPlayerUI);
     player.addEventListener('ended', () => { playerStopAt = null; syncPlayerUI(); });
     player.addEventListener('error', () => {
-      // If MP3 somehow fails (e.g. offline & not yet cached), gracefully fall back to clean speech
       playerStopAt = null;
       const q = session?.questions?.[session.qIndex];
-      if (q && q.audioText) {
-        toast('錄音尚未離線快取，已改用離線系統語音');
-        speakFallback(q.audioText, state.audioRate);
-      }
+      if (q && q.audioText) speakFallback(q.audioText, state.audioRate);
     });
   }
 
@@ -499,11 +595,7 @@
         try { player.currentTime = Math.max(0, startSec); } catch {}
       }
       const p = player.play();
-      if (p && p.catch) {
-        p.catch(() => {
-          toast('請再點一次播放鍵，並確認 iPhone 側邊未靜音');
-        });
-      }
+      if (p && p.catch) p.catch(() => toast('請再點一次播放鍵，並確認 iPhone 未開靜音'));
     };
 
     if (!sameTrack && startSec !== null && startSec > 0) {
@@ -553,7 +645,6 @@
     syncPlayerUI();
   }
 
-  // Clean fallback speech engine (strictly pitch=1.0, never picks robotic voices!)
   function refreshVoices() {
     if (!('speechSynthesis' in window)) return [];
     const list = window.speechSynthesis.getVoices() || [];
@@ -594,7 +685,8 @@
 
   function getVoiceDiagText() {
     const av = pickNaturalVoice(resolveAccent());
-    return `主音訊：189 段真人神經網路 MP3 · 備援語音：${av ? av.name : '系統預設'} · ${_lastVoiceStatus}`;
+    const mp3Cnt = BANK.filter((q) => q.af).length;
+    return `主音訊：${mp3Cnt} 題真人神經網路 MP3 · 備援語音：${av ? av.name : '系統預設'} · ${_lastVoiceStatus}`;
   }
 
   function speakFallback(text, rate = 0.96, overrideAccent = null) {
@@ -622,7 +714,7 @@
       const u = new SpeechSynthesisUtterance(parts[idx++]);
       if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = accent; }
       u.rate = Math.max(0.7, Math.min(1.15, rate));
-      u.pitch = 1.0; // NEVER alter pitch on iOS — altering pitch causes robotic distortion!
+      u.pitch = 1.0;
       u.volume = 1.0;
       u.onstart = () => {
         if (mySeq !== _speechSeq) return;
@@ -649,7 +741,6 @@
     next();
   }
 
-  // Real studio human pronunciation MP3 for vocabulary (Free Dictionary API + offline fallback)
   async function speakWord(word, rate = 0.98, onSource = null) {
     const clean = String(word || '').toLowerCase().replace(/[^a-z-]/g, '');
     if (!clean) return;
@@ -661,7 +752,6 @@
       speakFallback(clean, rate);
       return;
     }
-
     if (_dictAudioCache.has(clean)) {
       const url = _dictAudioCache.get(clean);
       if (url) { playDictAudio(url, rate, mySeq, clean, onSource); return; }
@@ -669,14 +759,12 @@
       speakFallback(clean, rate);
       return;
     }
-
     if (IS_IOS) {
-      if (onSource) onSource('系統自然語音（背景下載真人錄音）');
+      if (onSource) onSource('系統自然語音（背景快取真人錄音）');
       speakFallback(clean, rate);
       fetchDictAudioUrl(clean).catch(() => {});
       return;
     }
-
     try {
       const url = await fetchDictAudioUrl(clean);
       if (mySeq !== _speechSeq) return;
@@ -764,18 +852,18 @@
       const ctx = getAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
-      const notes = type === 'correct' ? [523, 659] : type === 'complete' ? [523, 659, 784, 1046] : [200, 165];
+      const notes = type === 'correct' ? [523, 659] : type === 'pop' ? [659] : type === 'complete' ? [523, 659, 784, 1046] : [200, 165];
       notes.forEach((f, i) => {
         const o = ctx.createOscillator();
         const g = ctx.createGain();
         o.type = type === 'wrong' ? 'triangle' : 'sine';
         o.frequency.setValueAtTime(f, now + i * 0.08);
-        g.gain.setValueAtTime(0.1, now + i * 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.2);
+        g.gain.setValueAtTime(0.09, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.19);
         o.connect(g);
         g.connect(ctx.destination);
         o.start(now + i * 0.08);
-        o.stop(now + i * 0.08 + 0.22);
+        o.stop(now + i * 0.08 + 0.21);
       });
     } catch {}
   }
@@ -801,10 +889,8 @@
     if (!text) return '';
     if (highlightEvidence) {
       let idx = text.indexOf(highlightEvidence);
-      let matchLen = highlightEvidence.length;
-      if (idx === -1) {
-        idx = text.toLowerCase().indexOf(highlightEvidence.toLowerCase());
-      }
+      const matchLen = highlightEvidence.length;
+      if (idx === -1) idx = text.toLowerCase().indexOf(highlightEvidence.toLowerCase());
       if (idx !== -1) {
         const before = text.slice(0, idx);
         const mid = text.slice(idx, idx + matchLen);
@@ -823,30 +909,42 @@
     return html;
   }
 
-  /* -------------------- Question Normalization & Deduplicated Sampling -------------------- */
+  /* -------------------- Question Normalization & Duolingo Exercise Builders -------------------- */
   function normalizeRealItem(raw) {
     const part = String(raw.p);
     const isListening = ['1', '2', '3', '4'].includes(part);
-    const tier = raw.d === '400' ? 1 : raw.d === '600' ? 2 : 3;
+    const tierScore = Number(raw.tierScore) || (raw.d === '400' ? 420 : raw.d === '600' ? 620 : 810);
+    const tier = tierScore < 520 ? 1 : tierScore < 730 ? 2 : 3;
+    const ansText = raw.ch[raw.ans] || '';
+    const fullEn = raw.fullEn
+      || (part === '5' ? String(raw.pr || '').replace(/_{2,}/, ansText) : '')
+      || (part === '1' ? ansText : '')
+      || (part === '2' ? `${raw.au || ''} — ${ansText}` : '');
+
     return {
       id: raw.id,
       part,
       difficulty: raw.d || '600',
+      tierScore,
       skill: isListening ? 'listening' : 'reading',
       tier,
       weight: tier === 1 ? 45 : tier === 2 ? 65 : 80,
       type: isListening ? 'listening' : 'choice',
       tag: `${PART_LABELS[part] || 'TOEIC'} · ${raw.cat || (raw.d + '分級')}`,
       prompt: raw.pr || (part === '1' ? '請看照片並聆聽錄音，選出最符合畫面的敘述。' : 'Choose the best answer.'),
+      promptZh: raw.prZh || '',
+      fullEn,
       passage: raw.ps || '',
+      passageZh: raw.pstr || '',
       audioText: raw.au || '',
       audioFile: raw.af || '',
       accentLabel: raw.ac || '',
       cues: Array.isArray(raw.cues) ? raw.cues : null,
       audioTranslation: raw.atr || '',
-      answerTranslation: raw.antr || '',
+      answerTranslation: raw.antr || (Array.isArray(raw.ozh) ? raw.ozh[raw.ans] : ''),
       zhTranslation: raw.tr || raw.atr || '',
       options: [...raw.ch],
+      optionZh: Array.isArray(raw.ozh) && raw.ozh.length === raw.ch.length ? [...raw.ozh] : raw.ch.map(() => ''),
       answer: raw.ans,
       explanation: raw.exp || '',
       image: raw.img || '',
@@ -855,7 +953,7 @@
       evidence: raw.ev || '',
       evidenceLocation: raw.evLoc || '',
       choiceNotes: Array.isArray(raw.cn) ? [...raw.cn] : null,
-      source: 'mit'
+      source: 'real'
     };
   }
 
@@ -867,13 +965,22 @@
       const [tEn, tZh] = B5K.time[rem % 8];
       const aux = ['will', 'must', 'should', 'plans to'][idx % 4];
       const auxZh = ['將會', '必須', '應該', '計畫要'][idx % 4];
+      const prompt = `${sEn} ${aux} ______ ${f[4]} ${tEn}.`;
+      const fullEn = `${sEn} ${aux} ${f[0]} ${f[4]} ${tEn}.`;
+      const zh = `${sZh}${auxZh}${tZh}${f[6]}${f[5]}。`;
       return {
         id: `b5k_g_${idx}`, part: '5', difficulty: f[7] === 1 ? '400' : f[7] === 2 ? '600' : '800',
+        tierScore: f[7] === 1 ? 400 : f[7] === 2 ? 600 : 780,
         skill: 'reading', tier: f[7], weight: f[7] === 1 ? 45 : f[7] === 2 ? 65 : 80, type: 'choice',
-        tag: `5000 動態題庫 #${idx + 1} · Part 5 文法`,
-        prompt: `${sEn} ${aux} ______ ${f[4]} ${tEn}.`,
-        zhTranslation: `${sZh}${auxZh}${tZh}${f[6]}${f[5]}。`,
+        tag: `5000 動態題庫 #${idx + 1} · Part 5 詞性文法`,
+        prompt, fullEn, zhTranslation: zh,
         options: [f[0], f[1], f[2], f[3]],
+        optionZh: [
+          `v. ${f[6]}（原形動詞）`,
+          `n. ${f[6]}（名詞型態）`,
+          `adj./Vpp 已${f[6]}的（分詞）`,
+          `adv./V-ing ${f[6]}（副詞或動名詞）`
+        ],
         answer: 0,
         explanation: `「${aux}」後必接原形動詞「${f[0]}（${f[6]}）」。`,
         choiceNotes: [
@@ -890,19 +997,24 @@
       const rem = vL % 50;
       const [eEn, eZh] = B5K.ev[Math.floor(rem / 5)];
       const [lEn, lZh] = B5K.loc[rem % 5];
-      const p = v[3].replace('{ev}', eEn).replace('{loc}', lEn);
-      const zh = v[4].replace('{evZh}', eZh).replace('{locZh}', lZh);
+      const p = v[4].replace('{ev}', eEn).replace('{loc}', lEn);
+      const fullEn = p.replace('______', v[0]);
+      const zh = v[5].replace('{evZh}', eZh).replace('{locZh}', lZh);
       return {
-        id: `b5k_v_${idx}`, part: '5', difficulty: v[5] === 1 ? '400' : v[5] === 2 ? '600' : '800',
-        skill: 'reading', tier: v[5], weight: v[5] === 1 ? 45 : v[5] === 2 ? 65 : 80, type: 'choice',
-        tag: `5000 動態題庫 #${idx + 1} · Part 5 字彙`,
-        prompt: p, zhTranslation: zh, options: [v[0], ...v[1]], answer: 0,
+        id: `b5k_v_${idx}`, part: '5', difficulty: v[6] === 1 ? '400' : v[6] === 2 ? '600' : '800',
+        tierScore: v[6] === 1 ? 440 : v[6] === 2 ? 640 : 810,
+        skill: 'reading', tier: v[6], weight: v[6] === 1 ? 45 : v[6] === 2 ? 65 : 80, type: 'choice',
+        tag: `5000 動態題庫 #${idx + 1} · Part 5 商務字彙`,
+        prompt: p, fullEn, zhTranslation: zh,
+        options: [v[0], ...v[1]],
+        optionZh: [v[2], ...v[3]],
+        answer: 0,
         explanation: `依語意選「${v[0]}（${v[2]}）」。`,
         choiceNotes: [
           `正解：${v[0]}（${v[2]}）最符合商務語境。`,
-          `${v[1][0]} 與句意不符。`,
-          `${v[1][1]} 與句意不符。`,
-          `${v[1][2]} 與句意不符。`
+          `${v[1][0]}（${v[3][0]}）與句意不符。`,
+          `${v[1][1]}（${v[3][1]}）與句意不符。`,
+          `${v[1][2]}（${v[3][2]}）與句意不符。`
         ],
         source: 'dynamic'
       };
@@ -921,18 +1033,26 @@
       const t = B5K.p2[tI];
       const rep = (s) => s.replace('{ev}', eEn).replace('{loc}', lEn).replace('{subj}', sEn).replace('{day}', dEn).replace('{floor}', flEn);
       const repZ = (s) => s.replace('{evZh}', eZh).replace('{locZh}', lZh).replace('{subjZh}', sZh).replace('{dayZh}', dZh).replace('{floorZh}', flZh);
+      const qEn = rep(t[0]);
+      const qZh = repZ(t[1]);
+      const a0 = rep(t[2]), a0Zh = repZ(t[3]);
+      const a1 = rep(t[4]), a1Zh = repZ(t[5]);
+      const a2 = rep(t[6]), a2Zh = repZ(t[7]);
       return {
-        id: `b5k_l_${idx}`, part: '2', difficulty: t[7] === 1 ? '400' : t[7] === 2 ? '600' : '800',
-        skill: 'listening', tier: t[7], weight: t[7] === 1 ? 45 : t[7] === 2 ? 65 : 80, type: 'listening',
+        id: `b5k_l_${idx}`, part: '2', difficulty: t[9] === 1 ? '400' : t[9] === 2 ? '600' : '800',
+        tierScore: t[9] === 1 ? 410 : t[9] === 2 ? 610 : 790,
+        skill: 'listening', tier: t[9], weight: t[9] === 1 ? 45 : t[9] === 2 ? 65 : 80, type: 'listening',
         tag: `5000 動態題庫 #${idx + 1} · Part 2 聽力`,
-        audioText: rep(t[0]),
-        audioTranslation: repZ(t[1]),
+        audioText: qEn,
+        audioTranslation: qZh,
+        fullEn: `${qEn} — ${a0}`,
         prompt: '請點擊播放鍵聆聽問句，並選出最適合的回應：',
-        zhTranslation: `問句翻譯：「${repZ(t[1])}」`,
-        answerTranslation: repZ(t[3]),
-        options: [rep(t[2]), rep(t[4]), rep(t[5])],
+        zhTranslation: `問：${qZh} 答：${a0Zh}`,
+        answerTranslation: a0Zh,
+        options: [a0, a1, a2],
+        optionZh: [a0Zh, a1Zh, a2Zh],
         answer: 0,
-        explanation: `${t[6]}（正解：${repZ(t[3])}）`,
+        explanation: `${t[8]}`,
         source: 'dynamic'
       };
     }
@@ -940,69 +1060,179 @@
 
   function randomizeQuestion(q) {
     const c = { ...q };
-    // CRITICAL: Keep Part 1 & Part 2 choices in exact studio MP3 order (A/B/C/D) so real human MP3 matches options 100%!
-    if (c.audioFile && (c.part === '1' || c.part === '2')) {
-      return c;
-    }
+    if (c.type === 'word_match' || c.type === 'word_bank') return c;
+    // Keep Part 1 & Part 2 choices aligned with studio MP3 order when studio MP3 exists!
+    if (c.audioFile && (c.part === '1' || c.part === '2')) return c;
     if (Array.isArray(c.options) && c.options.length) {
       const items = c.options.map((text, orig) => ({
         text,
         ok: orig === c.answer,
+        zh: Array.isArray(c.optionZh) ? c.optionZh[orig] : '',
         note: Array.isArray(c.choiceNotes) ? c.choiceNotes[orig] : null
       }));
       const sh = shuffle(items);
       c.options = sh.map((x) => x.text);
+      c.optionZh = sh.map((x) => x.zh || '');
       c.answer = sh.findIndex((x) => x.ok);
       if (Array.isArray(c.choiceNotes)) c.choiceNotes = sh.map((x) => x.note || '');
     }
     return c;
   }
 
-  function sampleRealQuestions(part = 'all', diff = 'all', count = 6, excludeIds = new Set()) {
-    if (!BANK.length) return sampleDynamic(part === '2' ? 'listening' : 'all', count, diff === '400' ? 1 : diff === '600' ? 2 : 3);
-    let pool = BANK.filter((q) => !excludeIds.has(q.id) && (part === 'all' || q.p === String(part)) && (diff === 'all' || q.d === String(diff)));
-    if (pool.length < count) pool = BANK.filter((q) => !excludeIds.has(q.id) && (part === 'all' || q.p === String(part)));
-    if (!pool.length) pool = BANK.filter((q) => !excludeIds.has(q.id));
-
-    // Preserve cohesive groups for Part 3, 4, 6, 7 (and prioritize evidence-annotated Part 7 groups!)
-    if (['3', '4', '6', '7'].includes(String(part))) {
-      const groupMap = new Map();
-      for (const q of pool) {
-        const g = q.gid || q.id;
-        if (!groupMap.has(g)) groupMap.set(g, []);
-        groupMap.get(g).push(q);
-      }
-      const groupList = [...groupMap.values()];
-      const hasEv = (g) => g.some((q) => Boolean(q.ev));
-      const isUnseen = (g) => g.some((q) => !seenSet.has(q.id) && !_recentPt.has(q.id));
-      const orderedGroups = [
-        ...shuffle(groupList.filter((g) => hasEv(g) && isUnseen(g))),
-        ...shuffle(groupList.filter((g) => !hasEv(g) && isUnseen(g))),
-        ...shuffle(groupList.filter((g) => hasEv(g) && !isUnseen(g))),
-        ...shuffle(groupList.filter((g) => !hasEv(g) && !isUnseen(g)))
-      ];
-      const out = [];
-      for (const grp of orderedGroups) {
-        if (out.length >= count) break;
-        const sorted = [...grp].sort((a, b) => a.id.localeCompare(b.id));
-        for (const item of sorted) {
-          excludeIds.add(item.id);
-          out.push(randomizeQuestion(normalizeRealItem(item)));
-          if (out.length >= count && !['3', '4', '6'].includes(String(part))) break;
-        }
-      }
-      return out;
-    }
-
-    const unseen = shuffle(pool.filter((q) => !seenSet.has(q.id) && !_recentPt.has(q.id)));
-    const seen = shuffle(pool.filter((q) => seenSet.has(q.id) || _recentPt.has(q.id)));
+  // Duolingo Exercise 1: Match Madness (4 English-Chinese word pairs at target score!)
+  function buildWordMatchExercise(targetScore = 400) {
+    const entries = Object.entries(VOCAB).filter(([k, v]) => k.length >= 4 && k.length <= 14 && v.zh);
+    if (entries.length < 8) return null;
+    const near = entries.filter(([, v]) => Math.abs((v.sc || 450) - targetScore) <= 160);
+    const pool = shuffle(near.length >= 8 ? near : entries);
     const picked = [];
-    for (const item of [...unseen, ...seen]) {
-      if (picked.length >= count) break;
-      excludeIds.add(item.id);
-      picked.push(randomizeQuestion(normalizeRealItem(item)));
+    const usedZh = new Set();
+    for (const [k, v] of pool) {
+      if (picked.length >= 4) break;
+      const shortMeaning = String(v.zh).split(/[；;，,]/)[0].trim();
+      if (shortMeaning.length >= 2 && !usedZh.has(shortMeaning)) {
+        usedZh.add(shortMeaning);
+        picked.push({ word: k, zh: shortMeaning, fullZh: `${v.pos || ''} ${v.zh}`.trim(), tip: v.tip || '' });
+      }
     }
-    return picked;
+    if (picked.length < 4) return null;
+    return {
+      id: `duo_match_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+      type: 'word_match',
+      part: '5',
+      skill: 'reading',
+      tierScore: targetScore,
+      weight: 45,
+      tag: '🧩 多鄰國暖身 · 中英單字配對',
+      prompt: '點選左側英文單字與右側對應的中文意思進行配對！',
+      pairs: picked,
+      leftOrder: shuffle([0, 1, 2, 3]),
+      rightOrder: shuffle([0, 1, 2, 3]),
+      zhTranslation: picked.map((p) => `${p.word}＝${p.fullZh}`).join(' ｜ '),
+      explanation: '先熟悉這 4 個核心多益單字，接下來的句子題就會更有把握！'
+    };
+  }
+
+  // Duolingo Exercise 2: Sentence Word-Bank Builder (assemble short English sentence from Chinese!)
+  function buildWordBankExercise(targetScore = 400, excludeIds = new Set()) {
+    const candidates = BANK.filter((q) =>
+      q.p === '5' && !excludeIds.has(q.id) && !seenSet.has(q.id)
+      && q.tr && (q.fullEn || q.pr)
+      && Math.abs((q.tierScore || 450) - targetScore) <= 170
+    );
+    const pool = shuffle(candidates.length ? candidates : BANK.filter((q) => q.p === '5' && q.tr));
+    for (const raw of pool.slice(0, 30)) {
+      const full = (raw.fullEn || String(raw.pr).replace(/_{2,}/, raw.ch[raw.ans])).trim();
+      const cleanTokens = full.replace(/[.!?]+$/, '').split(/\s+/).filter(Boolean);
+      if (cleanTokens.length >= 5 && cleanTokens.length <= 10) {
+        const distractors = (raw.ch || []).filter((_, idx) => idx !== raw.ans).slice(0, targetScore >= 600 ? 2 : 1);
+        const bankTiles = shuffle([...cleanTokens, ...distractors]);
+        excludeIds.add(raw.id);
+        return {
+          id: `duo_wb_${raw.id}`,
+          baseId: raw.id,
+          type: 'word_bank',
+          part: '5',
+          skill: 'reading',
+          tierScore: raw.tierScore || targetScore,
+          weight: 50,
+          tag: '🧱 多鄰國暖身 · 商務字塊拼句',
+          prompt: '請依中文句意，依序點選下方英文字塊拼出正確句子：',
+          targetChinese: raw.tr,
+          fullEn: full,
+          zhTranslation: raw.tr,
+          expectedTokens: cleanTokens,
+          tiles: bankTiles,
+          explanation: raw.exp || `完整正確句：「${full}」`
+        };
+      }
+    }
+    return null;
+  }
+
+  /* -------------------- True Zero-Repeat LRU & Adaptive Sampler -------------------- */
+  function sampleAdaptiveQuestions({ parts = ['all'], targetScore = 500, count = 6, excludeIds = new Set() }) {
+    if (!BANK.length) return sampleDynamic('all', count, 3);
+    const wantAll = parts.includes('all');
+    const partSet = new Set(parts.map(String));
+    const recentBlock = new Set(state.seenQuestions.slice(-220));
+
+    let basePool = BANK.filter((q) => !excludeIds.has(q.id) && (wantAll || partSet.has(String(q.p))));
+    // If narrow part pool (like Part 1's 25 items) has zero unseen items left, gracefully blend adjacent listening/reading parts so repeats NEVER happen!
+    const unseenInBase = basePool.filter((q) => !seenSet.has(q.id));
+    if (unseenInBase.length < count && !wantAll) {
+      const isLis = [...partSet].some((p) => ['1', '2', '3', '4'].includes(p));
+      const expandedParts = isLis ? new Set(['1', '2', '3', '4']) : new Set(['5', '6', '7']);
+      const extraUnseen = BANK.filter((q) => !excludeIds.has(q.id) && !partSet.has(String(q.p)) && expandedParts.has(String(q.p)) && !seenSet.has(q.id));
+      basePool = [...basePool, ...extraUnseen];
+    }
+
+    const getScore = (q) => Number(q.tierScore) || (q.d === '400' ? 420 : q.d === '600' ? 620 : 810);
+
+    // Group cohesive items (Part 3, 4, 6, 7) vs standalone items (Part 1, 2, 5)
+    const units = [];
+    const groupMap = new Map();
+    for (const q of basePool) {
+      if (['3', '4', '6', '7'].includes(String(q.p)) && q.gid) {
+        if (!groupMap.has(q.gid)) groupMap.set(q.gid, []);
+        groupMap.get(q.gid).push(q);
+      } else {
+        units.push([q]);
+      }
+    }
+    for (const grp of groupMap.values()) {
+      grp.sort((a, b) => a.id.localeCompare(b.id));
+      units.push(grp);
+    }
+
+    // Score & strictly rank units:
+    // Tier 0: 100% UNSEEN within ±95 of targetScore
+    // Tier 1: 100% UNSEEN within ±200 of targetScore
+    // Tier 2: ANY 100% UNSEEN in pool
+    // Tier 3: Least-Recently-Used (oldest index in state.seenQuestions, excluding last 220 recent items!)
+    // Tier 4: Oldest LRU fallback
+    const ranked = units.map((u) => {
+      const avgScore = u.reduce((s, q) => s + getScore(q), 0) / u.length;
+      const dist = Math.abs(avgScore - targetScore);
+      const anySeen = u.some((q) => seenSet.has(q.id));
+      const anyRecent = u.some((q) => recentBlock.has(q.id));
+      const hasEv = u.some((q) => Boolean(q.ev));
+      const primaryMatch = wantAll || partSet.has(String(u[0].p));
+      const maxSeenIdx = u.reduce((m, q) => Math.max(m, seenIndexMap.get(q.id) ?? -1), -1);
+
+      let bucket = 4;
+      if (!anySeen && primaryMatch && dist <= 95) bucket = 0;
+      else if (!anySeen && primaryMatch && dist <= 200) bucket = 1;
+      else if (!anySeen && primaryMatch) bucket = 2;
+      else if (!anySeen) bucket = 2.5; // Expanded sibling part unseen (still strictly better than repeating!)
+      else if (!anyRecent) bucket = 3;
+
+      return {
+        u,
+        bucket,
+        lruOrder: anySeen ? maxSeenIdx : -1,
+        sortJitter: dist + (hasEv ? -15 : 0) + Math.random() * 45
+      };
+    });
+
+    ranked.sort((a, b) => {
+      if (a.bucket !== b.bucket) return a.bucket - b.bucket;
+      if (a.bucket >= 3 && a.lruOrder !== b.lruOrder) return a.lruOrder - b.lruOrder; // Strictly oldest-seen first!
+      return a.sortJitter - b.sortJitter;
+    });
+
+    const out = [];
+    for (const r of ranked) {
+      if (out.length >= count) break;
+      // Avoid picking a 4-question group if we only need 1 final question (unless count <= 3)
+      if (r.u.length > 1 && out.length > 0 && out.length + r.u.length > count + 1) continue;
+      for (const raw of r.u) {
+        excludeIds.add(raw.id);
+        out.push(randomizeQuestion(normalizeRealItem(raw)));
+        if (out.length >= count && r.u.length === 1) break;
+      }
+    }
+    return out;
   }
 
   function sampleDynamic(filter = 'all', count = 10, maxTier = 3) {
@@ -1011,9 +1241,9 @@
     const rs = filter === 'listening' ? 4000 : 0;
     const span = filter === 'listening' ? 1000 : filter === 'grammar' ? 4000 : 5000;
     for (const allowSeen of [false, true]) {
-      for (let t = 0; out.length < count && t < 400; t++) {
+      for (let t = 0; out.length < count && t < 450; t++) {
         const q = getDynamicQuestionByIndex(rs + Math.floor(Math.random() * span));
-        if (!ids.has(q.id) && (allowSeen || (!seenSet.has(q.id) && !_recentPt.has(q.id))) && q.tier <= maxTier) {
+        if (!ids.has(q.id) && (allowSeen || !seenSet.has(q.id)) && q.tier <= maxTier) {
           out.push(randomizeQuestion(q));
           ids.add(q.id);
         }
@@ -1022,55 +1252,119 @@
     return shuffle(out);
   }
 
-  function buildPlacementSet() {
-    if (!BANK.length) return [...sampleDynamic('listening', 6, 3), ...sampleDynamic('grammar', 6, 3)];
+  // Build Duolingo Gradual Escalation Lesson Set!
+  function buildDuolingoLessonSet(secIdx, lesIdx, crownTarget) {
+    const sec = SECTIONS[secIdx];
+    const les = sec.lessons[lesIdx];
     const ex = new Set();
-    const sel = [
-      ...sampleRealQuestions('1', '400', 1, ex),
-      ...sampleRealQuestions('2', '400', 1, ex),
-      ...sampleRealQuestions('2', '600', 2, ex),
-      ...sampleRealQuestions('3', '600', 1, ex).slice(0, 1),
-      ...sampleRealQuestions('4', '800', 1, ex).slice(0, 1),
-      ...sampleRealQuestions('5', '400', 2, ex),
-      ...sampleRealQuestions('5', '600', 1, ex),
-      ...sampleRealQuestions('5', '800', 1, ex),
-      ...sampleRealQuestions('6', '600', 1, ex).slice(0, 1),
-      ...sampleRealQuestions('7', '800', 1, ex).slice(0, 1)
+    // Adaptive blend: 65% lesson's natural curve + 35% learner's personal live skillRating + crown step-up!
+    const crownBonus = crownTarget === 1 ? -25 : crownTarget === 2 ? 25 : crownTarget === 3 ? 70 : 120;
+    const centerScore = Math.max(310, Math.min(960, Math.round(les.score * 0.65 + state.skillRating * 0.35 + crownBonus)));
+
+    const questions = [];
+
+    // Crown Level 1 starts with Duolingo Confidence Scaffolding (Word Match + Sentence Builder!)
+    if (crownTarget === 1) {
+      const wm = buildWordMatchExercise(centerScore);
+      if (wm) questions.push(wm);
+      const wb = buildWordBankExercise(centerScore, ex);
+      if (wb) questions.push(wb);
+    } else if (crownTarget === 2) {
+      const wb = buildWordBankExercise(centerScore, ex);
+      if (wb) questions.push(wb);
+    }
+
+    const needed = (crownTarget >= 4 ? 8 : crownTarget === 3 ? 7 : 6) - questions.length;
+    // Gradual ramp WITHIN the lesson: Warmup (-55) -> Core (center) -> Stretch (+55)!
+    const warmCount = Math.max(1, Math.floor(needed / 3));
+    const stretchCount = Math.max(1, Math.floor(needed / 3));
+    const coreCount = Math.max(1, needed - warmCount - stretchCount);
+
+    const warmQs = sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.max(300, centerScore - 55), count: warmCount, excludeIds: ex });
+    const coreQs = sampleAdaptiveQuestions({ parts: les.parts, targetScore: centerScore, count: coreCount, excludeIds: ex });
+    const stretchQs = sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.min(970, centerScore + 60), count: stretchCount, excludeIds: ex });
+
+    questions.push(...warmQs, ...coreQs, ...stretchQs);
+
+    // Pre-fetch 2 gentler backup questions & 2 harder stretch questions for live mid-lesson adaptation!
+    const easierPool = sampleAdaptiveQuestions({ parts: ['2', '5'], targetScore: Math.max(300, centerScore - 90), count: 2, excludeIds: ex });
+    const harderPool = sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.min(980, centerScore + 110), count: 2, excludeIds: ex });
+
+    return { questions, easierPool, harderPool, centerScore };
+  }
+
+  function buildPlacementSet() {
+    const ex = new Set();
+    return [
+      ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: 380, count: 1, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 360, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 620, count: 1, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: 550, count: 1, excludeIds: ex }).slice(0, 1),
+      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: 780, count: 1, excludeIds: ex }).slice(0, 1),
+      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 360, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 600, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['6'], targetScore: 650, count: 1, excludeIds: ex }).slice(0, 1),
+      ...sampleAdaptiveQuestions({ parts: ['7'], targetScore: 820, count: 1, excludeIds: ex }).slice(0, 1)
     ].slice(0, 12);
-    sel.forEach((q) => _recentPt.add(q.id));
-    if (_recentPt.size > 300) _recentPt.clear();
-    return sel;
   }
 
   function buildMiniMockSet() {
     const ex = new Set();
+    const target = estScore();
     return [
-      ...sampleRealQuestions('1', 'all', 2, ex),
-      ...sampleRealQuestions('2', 'all', 2, ex),
-      ...sampleRealQuestions('3', 'all', 3, ex).slice(0, 3),
-      ...sampleRealQuestions('4', 'all', 3, ex).slice(0, 3),
-      ...sampleRealQuestions('5', 'all', 3, ex),
-      ...sampleRealQuestions('6', 'all', 4, ex).slice(0, 4),
-      ...sampleRealQuestions('7', 'all', 3, ex).slice(0, 3)
+      ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: target, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: target, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: target, count: 3, excludeIds: ex }).slice(0, 3),
+      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: target, count: 3, excludeIds: ex }).slice(0, 3),
+      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: target, count: 3, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['6'], targetScore: target, count: 4, excludeIds: ex }).slice(0, 4),
+      ...sampleAdaptiveQuestions({ parts: ['7'], targetScore: target, count: 3, excludeIds: ex }).slice(0, 3)
     ];
   }
 
-  /* -------------------- Progression & Quests -------------------- */
-  const isUnitOpen = (i) => i === 0 || (Number(state.placementScore) || 0) >= UNITS[i].min || state.passedUnitExams.includes(UNITS[i - 1].id);
-  const isExamReady = (i) => isUnitOpen(i) && UNITS[i].lessons.every((l) => state.completedLessons.includes(l.id));
-  const isLessonOpen = (u, l) => isUnitOpen(u) && (l === 0 || state.completedLessons.includes(UNITS[u].lessons[l - 1].id) || state.completedLessons.includes(UNITS[u].lessons[l].id));
+  /* -------------------- Duolingo Path Progression Logic -------------------- */
+  function getNodeCrown(lessonId) {
+    if (typeof state.nodeCrowns[lessonId] === 'number') return state.nodeCrowns[lessonId];
+    if (state.legendaryLessons.includes(lessonId)) return 4;
+    if (state.completedLessons.includes(lessonId)) return 1;
+    return 0;
+  }
+
+  function isSectionOpen(si) {
+    if (si === 0) return true;
+    if (si <= (state.unlockedSectionIdx || 0)) return true;
+    if ((Number(state.placementScore) || 0) >= SECTIONS[si].min) return true;
+    if (state.passedSectionExams.includes(SECTIONS[si - 1].id)) return true;
+    // Also auto-open if all 3 lessons in previous section reached at least Lv.1!
+    return SECTIONS[si - 1].lessons.every((l) => getNodeCrown(l.id) >= 1);
+  }
+
+  function isLessonOpen(si, li) {
+    if (!isSectionOpen(si)) return false;
+    if (li === 0) return true;
+    return getNodeCrown(SECTIONS[si].lessons[li - 1].id) >= 1 || getNodeCrown(SECTIONS[si].lessons[li].id) >= 1;
+  }
+
+  function isSectionCompleted(si) {
+    return SECTIONS[si].lessons.every((l) => getNodeCrown(l.id) >= 1);
+  }
+
+  function totalCrownsEarned() {
+    let sum = 0;
+    for (const s of SECTIONS) for (const l of s.lessons) sum += getNodeCrown(l.id);
+    return sum;
+  }
+
   const estScore = () => {
-    const base = Number(state.placementScore);
-    if (state.hasTakenPlacement && Number.isFinite(base) && base > 0) {
-      return Math.min(990, Math.round((base + state.completedLessons.length * 12 + state.legendaryLessons.length * 10) / 5) * 5);
-    }
-    return Math.min(990, 420 + state.completedLessons.length * 20);
+    const base = Number(state.skillRating) || Number(state.placementScore) || 360;
+    return Math.min(990, Math.max(250, Math.round(base / 5) * 5));
   };
+
   const dailyQuests = () => [
-    ['dq_xp', '今日獲得 50 XP', state.todayXp, 50, 30],
-    ['dq_lesson', '完成 1 個多益關卡或刷題', state.todayLessons, 1, 25],
-    ['dq_combo', '單場達成 3 題連擊', state.maxComboToday, 3, 35],
-    ['dq_review', '完成 1 次錯題複習或 AI 對話', state.todayReviews, 1, 30]
+    ['dq_xp', `達成每日目標 (${state.dailyGoalXp} XP)`, state.todayXp, state.dailyGoalXp, 35],
+    ['dq_lesson', '完成 2 個闖關或刷題練習', state.todayLessons, 2, 30],
+    ['dq_combo', '單場達成 4 題連擊 🔥', state.maxComboToday, 4, 40],
+    ['dq_review', '完成 1 次弱點複習或 AI 對話', state.todayReviews, 1, 30]
   ];
 
   /* -------------------- Header & Navigation -------------------- */
@@ -1082,7 +1376,7 @@
     $('stat-hearts').textContent = h;
     $('lesson-hearts').textContent = h;
     $('max-pill').classList.toggle('hidden', !state.isMaxMember);
-    $('header-est-score').textContent = state.hasTakenPlacement ? `${estScore()} 分` : '測多益幾分';
+    $('header-est-score').textContent = `戰力 ${estScore()} 分`;
 
     const mCount = state.mistakes.length;
     $('mistake-badge').textContent = mCount;
@@ -1118,78 +1412,118 @@
     (views[state.activeTab] || renderLearn)();
   }
 
-  /* -------------------- View 1: Learn Path -------------------- */
+  /* -------------------- View 1: Duolingo 10-Section Adaptive Learning Path -------------------- */
   function renderLearn() {
     const c = $('view-learn');
     const mp3Count = BANK.filter((q) => q.af).length;
+    const goalPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
+    const crowns = totalCrownsEarned();
+
+    // Find the single "active recommended next node" on the path for the floating Duolingo callout!
+    let activeTargetId = null;
+    for (let si = 0; si < SECTIONS.length; si++) {
+      if (!isSectionOpen(si)) break;
+      for (let li = 0; li < SECTIONS[si].lessons.length; li++) {
+        const lid = SECTIONS[si].lessons[li].id;
+        if (isLessonOpen(si, li) && getNodeCrown(lid) === 0) {
+          activeTargetId = lid;
+        }
+      }
+    }
+
     c.innerHTML = `
       <div class="card stack-md">
-        <div class="row-between" style="flex-wrap:wrap;gap:12px">
+        <div class="row-between" style="flex-wrap:wrap;gap:10px">
           <div class="stack-xs">
             <div class="row-wrap">
-              <span class="pill pill-score">目標 ${state.targetScore} 分</span>
-              <span class="pill pill-sky">${state.hasTakenPlacement ? `預估 ${estScore()} 分` : '尚未定級'}</span>
-              <span class="pill pill-amber">🎙️ 真人神經網路聽力 (${mp3Count}題)</span>
-              ${swReady ? '<span class="pill pill-score">✓ 離線可用</span>' : ''}
+              <span class="pill pill-score">即時程度 ${estScore()} 分</span>
+              <span class="pill pill-amber">👑 ${crowns} 皇冠</span>
+              <span class="pill pill-sky">🎙️ ${mp3Count} 題真人 MP3</span>
+              ${swReady ? '<span class="pill pill-score">✓ 離線就緒</span>' : ''}
             </div>
-            <h1 class="t-xl fw-black" style="margin:4px 0 0">Part 1–7 多益全真闖關</h1>
+            <h1 class="t-xl fw-black" style="margin:2px 0 0">多鄰國式漸進闖關路徑</h1>
             <p class="t-xs c-muted" style="margin:0">
-              已刷 <b>${state.seenQuestions.length}</b> / ${totalBankCount().toLocaleString()} 題（${BANK.length.toLocaleString()} 題開源真題模擬＋5,000 動態題）
+              已刷不重複 <b>${state.seenQuestions.length.toLocaleString()}</b> / ${totalBankCount().toLocaleString()} 題 · 依答題表現自動微調難度，每題皆附整句中文翻譯
             </p>
           </div>
           <div class="row-wrap">
             <button id="open-pt-home" class="btn btn-3d btn-sky btn-sm" type="button">🎯 12 題定級</button>
-            <button id="quick-mock-btn" class="btn btn-3d btn-indigo btn-sm" type="button">⏱️ 20 題迷你模考</button>
-            <button id="quick-5k-btn" class="btn btn-3d btn-green btn-sm" type="button">🔀 隨機刷題</button>
+            <button id="quick-mock-btn" class="btn btn-3d btn-indigo btn-sm" type="button">⏱️ 20 題模考</button>
           </div>
+        </div>
+
+        <div class="box-muted stack-xs">
+          <div class="row-between t-xs fw-black">
+            <span>🔥 今日目標進度（${state.todayXp} / ${state.dailyGoalXp} XP）</span>
+            <span class="c-green">${goalPct >= 100 ? '今日達標 🎉' : `還差 ${Math.max(0, state.dailyGoalXp - state.todayXp)} XP`}</span>
+          </div>
+          <div class="progress-track" style="height:9px"><div class="progress-fill" style="width:${goalPct}%"></div></div>
+        </div>
+
+        <div class="row-wrap" style="gap:6px">
+          <span class="t-xs fw-black c-muted">🎚️ 快速切換起步程度：</span>
+          ${[
+            [0, 340, '🌱 300 破冰入門'],
+            [2, 500, '📦 500 基礎進階'],
+            [4, 650, '💼 650 職場實戰'],
+            [7, 810, '🏅 800 金色衝刺']
+          ].map(([sIdx, sc, lbl]) => `<button data-preset-sec="${sIdx}" data-preset-sc="${sc}" class="preset-btn btn btn-xs ${Math.abs(estScore() - sc) < 75 ? 'btn-green' : 'btn-outline'}" type="button">${lbl}</button>`).join('')}
         </div>
       </div>
 
-      ${UNITS.map((u, ui) => {
-        const open = isUnitOpen(ui);
-        const passed = state.passedUnitExams.includes(u.id);
-        const ready = isExamReady(ui);
+      ${SECTIONS.map((sec, si) => {
+        const open = isSectionOpen(si);
+        const secDone = isSectionCompleted(si);
+        const chestClaimed = state.claimedChests.includes(sec.id);
         return `
-          <div class="stack-md">
-            <div class="unit-banner" style="background:${u.color};box-shadow:0 5px 0 ${u.shadow}">
+          <div class="stack-md" id="sec-block-${si}">
+            <div class="unit-banner" style="background:${open ? sec.color : '#64748b'};box-shadow:0 5px 0 ${open ? sec.shadow : '#475569'}">
               <div>
-                <h2>${u.title}</h2>
-                <p>${u.sub}</p>
+                <div class="t-xs fw-black" style="opacity:.92">${sec.badge}</div>
+                <h2>${sec.title}</h2>
+                <p>${sec.sub}</p>
               </div>
-              <button data-g="${ui}" class="gb-btn btn btn-xs" style="background:rgba(255,255,255,.22);color:#fff" type="button">📖 指南</button>
+              <button data-g="${si}" class="gb-btn btn btn-xs" style="background:rgba(255,255,255,.22);color:#fff" type="button">📖 秘笈</button>
             </div>
+
             <div class="node-path">
-              ${u.lessons.map((l, li) => {
-                const done = state.completedLessons.includes(l.id);
-                const leg = state.legendaryLessons.includes(l.id);
-                const uo = isLessonOpen(ui, li);
-                const bg = leg ? '#9333EA' : done ? '#FFC800' : uo ? u.color : 'var(--surface-3)';
-                const sh = leg ? '#6B21A8' : done ? '#D9A300' : uo ? u.shadow : 'var(--border-strong)';
-                const icon = leg ? '👑' : done ? '✓' : uo ? (['1', '2', '3', '4'].includes(l.part) ? '🎧' : '⭐') : '🔒';
-                const off = li % 3 === 1 ? 'node-offset-r' : li % 3 === 2 ? 'node-offset-l' : '';
+              ${sec.lessons.map((l, li) => {
+                const cr = getNodeCrown(l.id);
+                const uo = isLessonOpen(si, li);
+                const isCurrent = l.id === activeTargetId;
+                const bg = cr >= 4 ? '#9333EA' : cr === 3 ? '#F59E0B' : cr >= 1 ? sec.color : uo ? sec.color : 'var(--surface-3)';
+                const sh = cr >= 4 ? '#6B21A8' : cr === 3 ? '#B45309' : cr >= 1 ? sec.shadow : uo ? sec.shadow : 'var(--border-strong)';
+                const icon = !uo ? '🔒' : cr >= 4 ? '👑' : l.icon;
+                const sCurve = li === 1 ? 'node-offset-r' : li === 2 ? 'node-offset-l' : '';
+                const starsHtml = uo
+                  ? `<div class="crown-row">${cr >= 4 ? '👑 傳奇制霸' : [1, 2, 3].map((n) => (cr >= n ? '⭐' : '☆')).join('')}</div>`
+                  : '';
                 return `
-                  <div class="node-wrap ${off}">
-                    <button data-u="${ui}" data-l="${li}" data-leg="${done && !leg ? 1 : 0}" ${uo ? '' : 'disabled'}
-                      class="ls-btn node-btn" style="background:${bg};--node-shadow:${sh};color:${uo || done ? '#fff' : 'var(--text-4)'};font-size:28px" type="button">
-                      ${icon}
-                      ${done && !leg ? '<span class="node-tag">傳奇挑戰</span>' : ''}
-                    </button>
-                    <div style="text-align:center;margin-top:8px">
+                  <div class="node-wrap ${sCurve}">
+                    <div class="${isCurrent ? 'node-active-ring' : ''}" style="position:relative">
+                      ${isCurrent ? '<div class="duo-callout">▶ 從這開始</div>' : ''}
+                      <button data-si="${si}" data-li="${li}" ${uo ? '' : 'disabled'}
+                        class="ls-btn node-btn" style="background:${bg};--node-shadow:${sh};color:${uo ? '#fff' : 'var(--text-4)'};font-size:28px" type="button">
+                        ${icon}
+                      </button>
+                    </div>
+                    <div style="text-align:center;margin-top:7px">
                       <div class="t-sm fw-black" style="color:${uo ? 'var(--text)' : 'var(--text-4)'}">${l.title}</div>
-                      <div class="t-xs c-dim fw-bold">${l.label} · ${l.count} 題</div>
+                      ${starsHtml}
                     </div>
                   </div>`;
               }).join('')}
-              <button data-ex="${ui}" ${ready || passed ? '' : 'disabled'}
-                class="ex-btn exam-btn ${passed ? 'btn-amber' : ready ? 'max-gradient' : ''}"
-                style="${!passed && !ready ? 'background:var(--surface-3);color:var(--text-4);' : ''}--node-shadow:${passed ? '#b45309' : ready ? '#1e1b4b' : 'var(--border-strong)'}" type="button">
-                <span class="t-xl">${passed ? '🛡️' : ready ? '⚔️' : '🔒'}</span>
-                <div>
-                  <div>Unit ${ui + 1} 階級晉級考（8 題實戰）</div>
-                  <div class="t-xs" style="opacity:.88">${passed ? '已通過 ≥80% ✓（點此重考）' : ready ? '考過 ≥80% 立即解鎖下一階！' : '完成本階關卡後解鎖'}</div>
-                </div>
-              </button>
-              ${!open && ui > 0 ? `<button data-jp="${ui}" class="jp-btn btn btn-outline btn-xs" type="button">直接參加跳級考（≥80% 解鎖 Unit ${ui + 1}）</button>` : ''}
+
+              <!-- Duolingo Section Reward Chest -->
+              <div class="node-wrap">
+                <button data-chest="${sec.id}" ${secDone && !chestClaimed ? '' : 'disabled'}
+                  class="chest-claim-btn chest-btn" style="opacity:${chestClaimed ? 0.55 : secDone ? 1 : 0.45}" type="button" title="完成本區 3 關即可開寶箱">
+                  <span>${chestClaimed ? '📭' : '🎁'}</span>
+                </button>
+                <div class="t-xs fw-black c-muted" style="margin-top:4px">${chestClaimed ? '已領寶箱 ✓' : secDone ? '點擊領 +60 💎！' : '完成本區開寶箱'}</div>
+              </div>
+
+              ${!open && si > 0 ? `<button data-jp="${si}" class="jp-btn btn btn-3d btn-outline btn-sm" type="button">⚡ 跳級測驗：直接解鎖第 ${si + 1} 區（${sec.badge}）</button>` : ''}
             </div>
           </div>`;
       }).join('')}
@@ -1197,28 +1531,92 @@
 
     $('open-pt-home').onclick = startPlacement;
     $('quick-mock-btn').onclick = startMiniMock;
-    $('quick-5k-btn').onclick = () => startCustomDrill('all', 'all', 10);
+    c.querySelectorAll('.preset-btn').forEach((b) => (b.onclick = () => {
+      const sIdx = Number(b.dataset.presetSec);
+      const sc = Number(b.dataset.presetSc);
+      state.unlockedSectionIdx = Math.max(state.unlockedSectionIdx || 0, sIdx);
+      state.skillRating = sc;
+      state.starterPresetChosen = true;
+      save();
+      renderLearn();
+      toast(`已切換至 ${sc} 分起步程度！系統將從此難度漸進調整`);
+      document.getElementById(`sec-block-${sIdx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
     c.querySelectorAll('.gb-btn').forEach((b) => (b.onclick = () => openGuide(Number(b.dataset.g))));
-    c.querySelectorAll('.ls-btn').forEach((b) => (b.onclick = () => startLesson(Number(b.dataset.u), Number(b.dataset.l), b.dataset.leg === '1')));
-    c.querySelectorAll('.ex-btn').forEach((b) => (b.onclick = () => startUnitExam(Number(b.dataset.ex), false)));
-    c.querySelectorAll('.jp-btn').forEach((b) => (b.onclick = () => startUnitExam(Number(b.dataset.jp) - 1, true)));
+    c.querySelectorAll('.ls-btn').forEach((b) => (b.onclick = () => openNodePopover(Number(b.dataset.si), Number(b.dataset.li))));
+    c.querySelectorAll('.chest-claim-btn').forEach((b) => (b.onclick = () => {
+      const cid = b.dataset.chest;
+      if (state.claimedChests.includes(cid)) return;
+      state.claimedChests.push(cid);
+      state.gems += 60;
+      save(); playTone('complete'); fireConfetti();
+      toast('🎁 開啟過關寶箱！獲得 +60 💎');
+      renderLearn(); updateHeader();
+    }));
+    c.querySelectorAll('.jp-btn').forEach((b) => (b.onclick = () => startJumpExam(Number(b.dataset.jp))));
   }
 
-  function openGuide(ui) {
-    const u = UNITS[ui];
+  // Duolingo Node Popover (shows Crown Levels 1 -> 2 -> 3 -> Legendary!)
+  function openNodePopover(si, li) {
+    const sec = SECTIONS[si];
+    const les = sec.lessons[li];
+    const cr = getNodeCrown(les.id);
+    const nextCrown = Math.min(4, cr + 1);
+    $('np-header').style.background = cr >= 4 ? '#9333EA' : sec.color;
+    $('np-sub').textContent = `${sec.badge} · 進度 ${Math.min(3, cr)}/3 ⭐${cr >= 4 ? ' 👑' : ''}`;
+    $('np-title').textContent = `${les.icon} ${les.title}`;
+
+    const stageDescs = {
+      1: ['🌱 第 1 階：破冰暖身建立信心', '先玩「中英單字配對」與「字塊拼句」熟悉核心字，再進溫和入門題，答錯最後會帶你重練到全對！', '+35 XP'],
+      2: ['🚀 第 2 階：實戰進階強化', '全數抽取未做過的新題，難度微幅提升 +40 分，強化反應速度與句構理解！', '+45 XP'],
+      3: ['🔥 第 3 階：高分精通挑戰', '更高階干擾項與實戰語境（+80 分），完成即可摘下本關滿星 3 皇冠！', '+55 XP'],
+      4: ['👑 傳奇紫冠大師挑戰', '開啟高強度實戰盲聽與陷阱題，制霸可獲得紫色傳奇皇冠與雙倍 XP！', '+90 XP']
+    };
+    const [stTitle, stDesc, stXp] = stageDescs[nextCrown];
+
+    $('np-body').innerHTML = `
+      <div class="box-muted stack-xs">
+        <div class="row-between">
+          <span class="fw-black t-sm">${stTitle}</span>
+          <span class="pill pill-amber">${stXp}</span>
+        </div>
+        <p class="t-xs c-muted" style="margin:0">${stDesc}</p>
+      </div>
+      <div class="t-xs c-muted">🎯 涵蓋題型：${les.parts.map((p) => PART_LABELS[p]).join('、')} · 保證優先抽未見過新題</div>
+      <button id="np-start-btn" class="btn btn-3d ${nextCrown === 4 ? 'btn-purple' : 'btn-green'} btn-full" type="button">
+        ${cr >= 4 ? '👑 再次刷傳奇新題 (+80 XP)' : `▶ 開始挑戰（第 ${nextCrown === 4 ? '傳奇' : nextCrown} 階）`}
+      </button>
+      ${cr >= 1 ? `<button id="np-warmup-btn" class="btn btn-outline btn-full btn-sm" type="button">🌱 輕鬆複習第 1 階暖身模式（配對＋拼句）</button>` : ''}
+    `;
+
+    $('np-start-btn').onclick = () => {
+      hideModal('node-popover-modal');
+      startDuolingoLesson(si, li, nextCrown);
+    };
+    if ($('np-warmup-btn')) {
+      $('np-warmup-btn').onclick = () => {
+        hideModal('node-popover-modal');
+        startDuolingoLesson(si, li, 1, true);
+      };
+    }
+    showModal('node-popover-modal');
+  }
+
+  function openGuide(si) {
+    const u = SECTIONS[si];
     $('guidebook-header').style.background = u.color;
     $('guidebook-title').textContent = u.title;
     const b = $('guidebook-body');
     b.innerHTML = `
       ${u.guide.g.map(([t, d]) => `<div class="box-muted"><div class="fw-black t-sm">${escapeHtml(t)}</div><p class="t-xs c-muted" style="margin:4px 0 0">${escapeHtml(d)}</p></div>`).join('')}
       <div class="stack-xs">
-        <div class="t-xs fw-black c-muted">核心高頻單字（點擊聽真人發音）</div>
+        <div class="t-xs fw-black c-muted">本區核心單字（點擊聽真人發音）</div>
         ${u.guide.v.filter((k) => VOCAB[k]).map((k) => {
           const v = VOCAB[k];
           return `<button data-sp="${k}" class="gsp card card-tight row-between" style="text-align:left;width:100%" type="button">
             <div>
-              <div><span class="fw-black">${k}</span> <span class="t-xs mono c-dim">${escapeHtml(v.ipa)}</span> <span class="t-xs fw-black c-green">${escapeHtml(v.zh)}</span></div>
-              <div class="t-xs c-muted" style="margin-top:2px">${escapeHtml(v.tip)}</div>
+              <div><span class="fw-black">${k}</span> <span class="t-xs mono c-dim">${escapeHtml(v.ipa || '')}</span> <span class="t-xs fw-black c-green">${escapeHtml(v.pos)} ${escapeHtml(v.zh)}</span></div>
+              <div class="t-xs c-muted" style="margin-top:2px">${escapeHtml(v.tip || '')}</div>
             </div>
             <span class="t-lg">🔊</span>
           </button>`;
@@ -1228,7 +1626,19 @@
     showModal('guidebook-modal');
   }
 
-  /* -------------------- View 2: Practice Center -------------------- */
+  /* -------------------- View 2: Practice Center + Weakness Radar + Interactive Mini-Games -------------------- */
+  function findWeakestPart() {
+    let worst = '5', worstAcc = 999;
+    for (const p of ['1', '2', '3', '4', '5', '6', '7']) {
+      const st = state.partStats[p];
+      if (st && st.tot >= 2) {
+        const acc = st.ok / st.tot;
+        if (acc < worstAcc) { worstAcc = acc; worst = p; }
+      }
+    }
+    return worst;
+  }
+
   function renderReview() {
     const c = $('view-review');
     const sub = state.practiceSubTab || 'drill';
@@ -1245,15 +1655,30 @@
       const partCounts = {};
       for (const q of BANK) partCounts[q.p] = (partCounts[q.p] || 0) + 1;
       const parts = [['all', `全部 (${BANK.length})`], ['1', `P1 照片 (${partCounts['1'] || 0})`], ['2', `P2 應答 (${partCounts['2'] || 0})`], ['3', `P3 對話 (${partCounts['3'] || 0})`], ['4', `P4 獨白 (${partCounts['4'] || 0})`], ['5', `P5 填空 (${partCounts['5'] || 0})`], ['6', `P6 段落 (${partCounts['6'] || 0})`], ['7', `P7 閱讀 (${partCounts['7'] || 0})`]];
-      const diffs = [['all', '全難度'], ['400', '400 基礎'], ['600', '600 進階'], ['800', '800 金色證書']];
+      const diffs = [['all', '🎯 自動適應程度'], ['400', '300–450 入門'], ['600', '550–700 進階'], ['800', '780+ 金色證書']];
+      const weakP = findWeakestPart();
+
       body = `
+        <div class="card stack-sm">
+          <div class="row-between" style="flex-wrap:wrap">
+            <div>
+              <div class="fw-black t-md">🎮 多鄰國互動特訓 & 智慧弱點強化</div>
+              <div class="t-xs c-muted">不想只做選擇題？用配對消消樂、字塊拼句與弱點雷達輕鬆提升戰力！</div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <button id="duo-fun-drill" class="btn btn-3d btn-green btn-sm" type="button">🧩 單字配對＋字塊拼句特訓</button>
+            <button id="weak-part-drill" class="btn btn-3d btn-indigo btn-sm" type="button">🧠 強化弱點（${PART_LABELS[weakP]}）</button>
+          </div>
+        </div>
+
         <div class="card stack-md">
           <div>
             <div class="row-between">
-              <h2 class="t-lg fw-black" style="margin:0">自由篩選多益真題模擬</h2>
-              <span class="pill pill-sky">MIT 開源 ${BANK.length.toLocaleString()} 題</span>
+              <h2 class="t-lg fw-black" style="margin:0">Part 1–7 全題庫零重複刷題</h2>
+              <span class="pill pill-sky">精選 ${BANK.length.toLocaleString()} 題</span>
             </div>
-            <p class="t-xs c-muted" style="margin:4px 0 0">Part 1–4 全面採用高音質美/英/澳/加真人神經網路錄音 MP3；Part 7 優先提供證據句精解。</p>
+            <p class="t-xs c-muted" style="margin:4px 0 0">LRU 記憶佇列保證優先抽未做過的新題；每個答案選項與原句皆附完整繁體中文翻譯。</p>
           </div>
           <div class="stack-xs">
             <div class="t-xs fw-black c-muted">選擇題型 Part</div>
@@ -1271,13 +1696,13 @@
 
         <div class="grid-2">
           <div class="card stack-sm">
-            <div class="row-between"><span class="fw-black t-md">⏱️ 20 題全真迷你模考</span><span class="pill pill-amber">Part 1–7</span></div>
-            <p class="t-xs c-muted" style="margin:0">完整模擬 10 題真人聽力（P1–P4）＋10 題閱讀（P5–P7），結束後產出聽讀診斷。</p>
+            <div class="row-between"><span class="fw-black t-md">⏱️ 20 題適應性迷你模考</span><span class="pill pill-amber">Part 1–7</span></div>
+            <p class="t-xs c-muted" style="margin:0">依你目前程度抽取 10 題真人聽力＋10 題閱讀，考完自動更新預估分數。</p>
             <button id="start-mini-mock" class="btn btn-3d btn-indigo btn-full btn-sm" type="button">開始 20 題計時模考</button>
           </div>
           <div class="card stack-sm">
             <div class="row-between"><span class="fw-black t-md">♾️ 5,000 動態零重複題庫</span><span class="pill pill-score">無限刷</span></div>
-            <p class="t-xs c-muted" style="margin:0">針對高頻商務文法、必考字彙與 Part 2 應答進行海量不重複訓練。</p>
+            <p class="t-xs c-muted" style="margin:0">針對高頻商務文法、必考字彙與 Part 2 應答進行海量不重複訓練（全選項附翻譯）。</p>
             <div class="row" style="gap:8px">
               <button id="dyn-mix" class="btn btn-3d btn-amber-soft btn-sm" style="flex:1" type="button">混合 10 題</button>
               <button id="dyn-lis" class="btn btn-3d btn-sky btn-sm" style="flex:1" type="button">聽力 10 題</button>
@@ -1292,7 +1717,7 @@
         </div>`;
       }
       body += !state.mistakes.length
-        ? `<div class="card" style="text-align:center;padding:36px 20px"><div style="font-size:40px">🎉</div><h2 class="t-lg fw-black" style="margin:8px 0 4px">目前沒有錯題！</h2><p class="t-sm c-muted" style="margin:0">刷題答錯的題目會自動收錄於此，隨時可進行消除特訓。</p></div>`
+        ? `<div class="card" style="text-align:center;padding:36px 20px"><div style="font-size:40px">🎉</div><h2 class="t-lg fw-black" style="margin:8px 0 4px">目前沒有待複習錯題！</h2><p class="t-sm c-muted" style="margin:0">答錯的題目會自動收錄於此，隨時可進行消除特訓。</p></div>`
         : `<div class="row-between"><span class="t-sm fw-black c-muted">共 ${state.mistakes.length} 題待複習</span><button id="md-btn" class="btn btn-3d btn-green btn-sm" type="button">🔥 錯題消除特訓</button></div>
            <div class="stack-sm">${state.mistakes.map((m, i) => `
              <div class="card card-tight stack-xs">
@@ -1301,7 +1726,7 @@
                  <button data-rm="${i}" class="rm-m btn btn-xs btn-ghost c-green" type="button">✓ 我已掌握</button>
                </div>
                <div class="t-sm fw-bold" style="white-space:pre-line">${escapeHtml(m.prompt)}</div>
-               <div class="box-green t-xs fw-black">正解：${escapeHtml(m.correctText)}</div>
+               <div class="box-green t-xs fw-black">✅ 正解：${escapeHtml(m.correctText)}${m.fullZh ? `\n🌐 整句翻譯：${escapeHtml(m.fullZh)}` : ''}</div>
                <div class="t-xs c-muted">${escapeHtml(m.explanation)}</div>
              </div>`).join('')}</div>`;
     } else if (sub === 'vocab') {
@@ -1336,7 +1761,7 @@
               </div>`;
           }).join('')}
         </div>
-        ${entries.length > 80 ? `<div class="t-xs c-dim" style="text-align:center;margin-top:8px">顯示前 80 筆（共 ${entries.length} 筆），請輸入關鍵字篩選或點「🃏 閃卡背單字」。</div>` : ''}`;
+        ${entries.length > 80 ? `<div class="t-xs c-dim" style="text-align:center;margin-top:8px">顯示前 80 筆（共 ${entries.length.toLocaleString()} 筆），請輸入關鍵字篩選或點「🃏 閃卡」。</div>` : ''}`;
       };
 
       if (flashcardState) {
@@ -1356,7 +1781,7 @@
               <div class="t-sm mono c-dim">${escapeHtml(cur[1].ipa || '')}</div>
               ${flashcardState.flipped
                 ? `<div class="box-green" style="width:100%;margin-top:8px"><div class="t-md fw-black">${escapeHtml(cur[1].zh)}</div><div class="t-xs" style="margin-top:4px;opacity:.9">${escapeHtml(cur[1].tip || '')}</div></div>`
-                : `<div class="t-xs c-dim" style="margin-top:10px">👆 點擊卡片翻面看中文與例句</div>`}
+                : `<div class="t-xs c-dim" style="margin-top:10px">👆 點擊卡片翻面看中文與雙語例句</div>`}
             </div>
             <div class="row" style="gap:8px">
               <button id="fc-speak" class="btn btn-3d btn-sky" style="flex:1" type="button">🔊 發音</button>
@@ -1371,7 +1796,7 @@
         body = `
           <div class="card card-tight stack-sm">
             <div class="row" style="gap:8px">
-              <input id="vocab-search" class="input" type="search" autocomplete="off" value="${escapeHtml(state.vocabQuery)}" placeholder="搜尋英文單字或中文釋義（共 ${Object.keys(VOCAB).length} 字）..." />
+              <input id="vocab-search" class="input" type="search" autocomplete="off" value="${escapeHtml(state.vocabQuery)}" placeholder="搜尋英文單字或中文釋義（共 ${Object.keys(VOCAB).length.toLocaleString()} 字）..." />
               <button id="start-flashcards" class="btn btn-3d btn-indigo btn-sm" style="flex-shrink:0" type="button">🃏 閃卡</button>
             </div>
             <div class="row-wrap">
@@ -1394,28 +1819,23 @@
     } else {
       body = `
         <div class="card stack-sm">
-          <h2 class="t-md fw-black" style="margin:0">✅ 免費開源題庫與真人語音來源</h2>
+          <h2 class="t-md fw-black" style="margin:0">✅ 全站 11,045 題開源題庫與真人語音架構</h2>
           <div class="box-green t-xs">
-            <b>1. TOEIC Question Ocean（MIT License）</b><br />
-            整合 <b>1,443 題</b> Part 1–7 人工審校模擬題、25 張實景照片、159 題閱讀證據句與誘答解析。
+            <b>1. TOEIC Question Ocean（MIT License）＋ 分級原創擴充題組</b><br />
+            涵蓋 Part 1–7 破冰入門（300分）至金色滿分（990分）實戰模擬題、25 張實景照片、閱讀黃底證據句定位，且 <b>100% 每題與每個選項皆附完整繁體中文翻譯</b>。
           </div>
           <div class="box-indigo t-xs">
-            <b>2. 完整 TOEIC 繁體中文商務字彙例句庫 kknono668/toeic-vocab-tw（CC BY-SA 4.0）</b><br />
-            擴充 <b>2,600 題</b>真實商務例句 Part 5 填空（400 / 600 / 800 均衡分級＋逐選項中文解析）與 <b>3,200 個</b>核心多益單字庫及閃卡。
+            <b>2. 繁中多益字彙雙語例句庫 kknono668/toeic-vocab-tw（CC BY-SA 4.0）</b><br />
+            擴充 <b>4,400 題</b>分級商務實句填空與同字根四選一詞性變化題，以及 <b>4,200 字</b>核心多益單字庫。
           </div>
           <div class="box-sky t-xs">
-            <b>3. 189 段高音質神經網路真人錄音 MP3（美/英/澳/加＋男女雙聲道）</b><br />
-            Part 1–4 全部 302 題皆配對真實 MP3 音檔，支援時間軸拉霸、單句重播、倍速不變調與 Service Worker 離線快取。
+            <b>3. 318 段高音質神經網路真人錄音 MP3（涵蓋 467 題聽力）</b><br />
+            美/英/澳/加四國口音＋Part 3 真實男女雙聲道實境錄音，支援進度條拖拉、單句點擊重播、倍速不變調與離線快取。
           </div>
           <div class="box-amber t-xs">
-            <b>4. Free Dictionary API 真人單字錄音 ＋ 5,000 動態零重複題庫</b><br />
-            全站合計超過 <b>9,043 題</b>零重複多益練習題！
+            <b>4. 多鄰國式漸進適應引擎 ＋ 5,000 動態題庫</b><br />
+            全站合計 <b>${totalBankCount().toLocaleString()} 題</b>，搭配 LRU 零重複記憶佇列、單字配對、字塊拼句、動態升降階與錯題當場重練機制。
           </div>
-        </div>
-        <div class="card stack-xs">
-          <div class="fw-black t-sm">🔗 其他官方免費多益練習外連</div>
-          <a class="box-muted t-xs fw-bold" href="https://www.toeic.com.tw/sample-test/toeic-listening-reading/sample01.html" target="_blank" rel="noopener">台灣多益官方 Part 1–7 題型範例 ↗</a>
-          <a class="box-muted t-xs fw-bold" href="https://www.ets.org/toeic/test-takers/prepare.html" target="_blank" rel="noopener">ETS 官方多益備考手冊與示範題 ↗</a>
         </div>`;
     }
 
@@ -1428,6 +1848,11 @@
     c.querySelectorAll('.psub').forEach((b) => (b.onclick = () => { state.practiceSubTab = b.dataset.sub; flashcardState = null; save(); renderReview(); }));
     c.querySelectorAll('.dp-chip').forEach((b) => (b.onclick = () => { state.drillPart = b.dataset.dp; save(); renderReview(); }));
     c.querySelectorAll('.dd-chip').forEach((b) => (b.onclick = () => { state.drillDiff = b.dataset.dd; save(); renderReview(); }));
+    if ($('duo-fun-drill')) $('duo-fun-drill').onclick = startDuoFunDrill;
+    if ($('weak-part-drill')) {
+      const wp = findWeakestPart();
+      $('weak-part-drill').onclick = () => startCustomDrill(wp, 'all', 6);
+    }
     if ($('start-filtered-6')) $('start-filtered-6').onclick = () => startCustomDrill(state.drillPart, state.drillDiff, 6);
     if ($('start-filtered-12')) $('start-filtered-12').onclick = () => startCustomDrill(state.drillPart, state.drillDiff, 12);
     if ($('start-mini-mock')) $('start-mini-mock').onclick = startMiniMock;
@@ -1501,18 +1926,26 @@
   /* -------------------- Views 3–6: Quests, League, Shop, Stats -------------------- */
   function renderQuests() {
     const c = $('view-quests');
-    c.innerHTML = `<div class="stack-sm">${dailyQuests().map(([id, t, cur, tgt, rw]) => {
-      const done = cur >= tgt;
-      const cl = state.claimedQuests.includes(id);
-      const pct = Math.min(100, Math.round((cur / tgt) * 100));
-      return `<div class="card card-tight row-between">
-        <div style="flex:1" class="stack-xs">
-          <div class="row-between t-sm fw-black"><span>${t}</span><span class="c-dim">${Math.min(cur, tgt)}/${tgt}</span></div>
-          <div class="progress-track" style="height:10px"><div class="progress-fill" style="width:${pct}%"></div></div>
+    c.innerHTML = `
+      <div class="card card-tight row-between">
+        <div><div class="fw-black t-sm">🔥 每日學習強度目標</div><div class="t-xs c-muted">像多鄰國一樣設定適合自己的每日節奏</div></div>
+        <div class="row" style="gap:5px">
+          ${[[30, '輕鬆'], [50, '標準'], [100, '衝刺']].map(([g, l]) => `<button data-dg="${g}" class="dg-b btn btn-xs ${state.dailyGoalXp === g ? 'btn-green' : 'btn-outline'}" type="button">${l} ${g}XP</button>`).join('')}
         </div>
-        <button data-cq="${id}" data-rw="${rw}" ${!done || cl ? 'disabled' : ''} class="cq btn btn-3d btn-sm ${cl ? 'btn-slate' : done ? 'btn-amber' : 'btn-slate'}" type="button">${cl ? '已領取 ✓' : `+${rw} 💎`}</button>
-      </div>`;
-    }).join('')}</div>`;
+      </div>
+      <div class="stack-sm">${dailyQuests().map(([id, t, cur, tgt, rw]) => {
+        const done = cur >= tgt;
+        const cl = state.claimedQuests.includes(id);
+        const pct = Math.min(100, Math.round((cur / tgt) * 100));
+        return `<div class="card card-tight row-between">
+          <div style="flex:1" class="stack-xs">
+            <div class="row-between t-sm fw-black"><span>${t}</span><span class="c-dim">${Math.min(cur, tgt)}/${tgt}</span></div>
+            <div class="progress-track" style="height:10px"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+          <button data-cq="${id}" data-rw="${rw}" ${!done || cl ? 'disabled' : ''} class="cq btn btn-3d btn-sm ${cl ? 'btn-slate' : done ? 'btn-amber' : 'btn-slate'}" type="button">${cl ? '已領取 ✓' : `+${rw} 💎`}</button>
+        </div>`;
+      }).join('')}</div>`;
+    c.querySelectorAll('.dg-b').forEach((b) => (b.onclick = () => { state.dailyGoalXp = Number(b.dataset.dg); save(); renderQuests(); updateHeader(); }));
     c.querySelectorAll('.cq').forEach((b) => (b.onclick = () => {
       state.claimedQuests.push(b.dataset.cq);
       state.gems += Number(b.dataset.rw);
@@ -1537,7 +1970,7 @@
     const c = $('view-shop');
     c.innerHTML = `
       <div class="card max-gradient row-between">
-        <div><div class="t-xs fw-black" style="color:#fde047">SUPER + MAX 全功能解鎖</div><div class="t-md fw-black">無限愛心 · 深度解析 · 角色扮演</div></div>
+        <div><div class="t-xs fw-black" style="color:#fde047">SUPER + MAX 全功能解鎖</div><div class="t-md fw-black">無限愛心 · 整句詳解 · 角色扮演</div></div>
         <button id="t-max" class="btn btn-3d btn-sm" style="background:#4ade80;color:#052e16;border-bottom-color:#15803d" type="button">${state.isMaxMember ? '已啟用 ✓' : '開啟 Max'}</button>
       </div>
       <div class="card card-tight row-between">
@@ -1561,14 +1994,29 @@
   function renderStats() {
     const c = $('view-stats');
     const sampleP3 = BANK.find((q) => q.p === '3' && q.af);
+    const radarRows = ['1', '2', '3', '4', '5', '6', '7'].map((p) => {
+      const st = state.partStats[p] || { ok: 0, tot: 0 };
+      const pct = st.tot ? Math.round((st.ok / st.tot) * 100) : null;
+      return `<div class="row-between t-xs">
+        <span class="fw-bold" style="width:125px">${PART_LABELS[p]}</span>
+        <div class="progress-track" style="flex:1;height:8px"><div class="progress-fill" style="width:${pct ?? 0}%"></div></div>
+        <span class="mono fw-black" style="width:68px;text-align:right">${pct !== null ? `${pct}% (${st.tot})` : '未作答'}</span>
+      </div>`;
+    }).join('');
+
     c.innerHTML = `
       <div class="card row-between" style="flex-wrap:wrap">
         <div>
-          <div class="t-xs fw-black c-green">多益預估落點</div>
+          <div class="t-xs fw-black c-green">動態多益能力落點</div>
           <div class="t-2xl fw-black">${estScore()} <span class="t-sm c-dim">/ 990</span></div>
-          <div class="t-xs c-muted">${state.hasTakenPlacement ? `聽力 ${state.placementListening} · 閱讀 ${state.placementReading}` : '尚未完成 12 題定級測驗'}</div>
+          <div class="t-xs c-muted">已摘 ${totalCrownsEarned()} 顆皇冠 · 已刷 ${state.seenQuestions.length.toLocaleString()} 題不重複紀錄</div>
         </div>
         <button id="rt-pt" class="btn btn-3d btn-green btn-sm" type="button">🎯 重新 12 題定級</button>
+      </div>
+
+      <div class="card stack-xs">
+        <div class="fw-black t-sm">📊 七大題型強弱診斷</div>
+        ${radarRows}
       </div>
 
       <div class="card stack-sm">
@@ -1588,11 +2036,11 @@
           <button id="st-dark" class="btn btn-sm ${state.darkMode ? 'btn-indigo' : 'btn-slate'}" type="button">${state.darkMode ? '已開啟 🌙' : '淺色 ☀️'}</button>
         </div>
         <div class="row-between">
-          <div><div class="fw-black t-sm">🙈 Part 1 照片盲聽模式</div><div class="t-xs c-muted">比照真實考場，作答前隱藏選項文字</div></div>
+          <div><div class="fw-black t-sm">🙈 Part 1 照片盲聽模式</div><div class="t-xs c-muted">開啟後作答前隱藏選項文字（傳奇關卡自動開啟）</div></div>
           <button id="st-bp1" class="btn btn-sm ${state.blindPart1 ? 'btn-green' : 'btn-slate'}" type="button">${state.blindPart1 ? '盲聽中 ✓' : '顯示文字'}</button>
         </div>
         <div class="row-between">
-          <div><div class="fw-black t-sm">🎧 Part 2 應答盲聽模式</div><div class="t-xs c-muted">作答前隱藏 ABC 選項文字，專練真實考場聽力</div></div>
+          <div><div class="fw-black t-sm">🎧 Part 2 應答盲聽模式</div><div class="t-xs c-muted">開啟後作答前隱藏 ABC 選項文字</div></div>
           <button id="st-bp2" class="btn btn-sm ${state.blindPart2 ? 'btn-green' : 'btn-slate'}" type="button">${state.blindPart2 ? '盲聽中 ✓' : '顯示文字'}</button>
         </div>
       </div>
@@ -1614,7 +2062,6 @@
           </div>
         </div>
         <div class="row-wrap">${Object.entries(ACCENTS).map(([k, v]) => `<button data-ac="${k}" class="ac-b chip ${state.accent === k ? 'active' : ''}" type="button">${v.label}</button>`).join('')}</div>
-        <div class="box-green t-xs">✅ Part 1–4 已全面升級為 <b>189 段高音質真人神經網路錄音 MP3</b>（美/英/澳/加＋真實男女聲對話），不再使用機械感語音！</div>
       </div>
 
       <div class="card stack-sm">
@@ -1669,13 +2116,13 @@
     $('imp-ok').onclick = () => {
       try {
         const p = JSON.parse($('imp-txt').value.trim());
-        state = { ...DEF, ...p }; seenSet = new Set(state.seenQuestions || []); applyTheme(); save(); renderTab(); toast('進度還原成功 🎉');
+        state = { ...DEF, ...p }; rebuildSeenMaps(); applyTheme(); save(); renderTab(); toast('進度還原成功 🎉');
       } catch { toast('備份碼格式錯誤'); }
     };
     $('open-rst').onclick = () => showModal('reset-modal');
   }
 
-  /* -------------------- Lesson & Exam Runner -------------------- */
+  /* -------------------- Lesson, Adaptive Engine & Duolingo Mistake Loop -------------------- */
   function startTimer() {
     stopTimer();
     const s = Date.now();
@@ -1693,20 +2140,30 @@
 
   function launch(cfg) {
     if (!cfg.questions || !cfg.questions.length) return toast('此篩選條件目前無題目');
-    if (!state.isMaxMember && state.hearts <= 0 && !['placement', 'unit_exam', 'mock'].includes(cfg.mode)) {
+    if (!state.isMaxMember && state.hearts <= 0 && !['placement', 'jump_exam', 'mock'].includes(cfg.mode)) {
       showModal('hearts-modal');
       return;
     }
     stopAllAudio();
     session = {
       ...cfg,
+      initialTotal: cfg.questions.length,
+      retryQueue: [],
+      inRetryPhase: false,
+      easierPool: cfg.easierPool || [],
+      harderPool: cfg.harderPool || [],
+      wrongStreak: 0,
+      adaptiveNote: '',
       qIndex: 0,
       correctCount: 0,
+      firstTryCorrect: 0,
       lCorrect: 0, lTotal: 0, rCorrect: 0, rTotal: 0,
       lPts: 0, lMax: 0, rPts: 0, rMax: 0,
       combo: 0, maxCombo: 0,
       checked: false, isCorrect: false, selectedOption: null,
-      revealZh: false, revealBlind: false, finished: false
+      matchLeft: null, matchRight: null, matchedSet: new Set(),
+      wbPickedIndices: [],
+      revealZh: false, revealPassageZh: false, revealBlind: false, finished: false
     };
     $('replay-session-btn').classList.add('hidden');
     showModal('lesson-overlay');
@@ -1714,47 +2171,75 @@
     renderQuestion();
   }
 
+  function startDuolingoLesson(si, li, crownTarget = 1, isWarmupReplay = false) {
+    const sec = SECTIONS[si];
+    const les = sec.lessons[li];
+    const pack = buildDuolingoLessonSet(si, li, crownTarget);
+    const xpMap = { 1: 35, 2: 45, 3: 55, 4: 90 };
+    launch({
+      mode: crownTarget === 4 ? 'legendary' : 'lesson',
+      secIdx: si,
+      lessonId: les.id,
+      crownTarget,
+      isWarmupReplay,
+      title: `${les.title}（第 ${crownTarget === 4 ? '傳奇' : crownTarget} 階）`,
+      questions: pack.questions,
+      easierPool: pack.easierPool,
+      harderPool: pack.harderPool,
+      xpReward: xpMap[crownTarget] || 40,
+      enableMistakeLoop: true,
+      replay: () => startDuolingoLesson(si, li, crownTarget, isWarmupReplay)
+    });
+  }
+
   const startPlacement = () => {
     state.hasDismissedOnboarding = true;
     save();
     hideModal('placement-intro-modal');
-    launch({ mode: 'placement', title: '12 題全真多益定級測驗', questions: buildPlacementSet(), xpReward: 80, replay: startPlacement });
+    launch({ mode: 'placement', title: '12 題適應性多益定級測驗', questions: buildPlacementSet(), xpReward: 80, replay: startPlacement });
   };
   const startMiniMock = () => launch({ mode: 'mock', title: '20 題全真迷你模考', questions: buildMiniMockSet(), xpReward: 120, replay: startMiniMock });
-  const startCustomDrill = (part = 'all', diff = 'all', count = 6) => launch({
-    mode: 'drill',
-    title: `${part === 'all' ? '全題型' : PART_LABELS[part]} 刷題`,
-    questions: sampleRealQuestions(part, diff, count),
-    xpReward: count * 6,
-    replay: () => startCustomDrill(part, diff, count)
-  });
-  const startUnitExam = (ui, jp = false) => {
-    const u = UNITS[ui];
-    const diff = ui === 0 ? '400' : ui <= 2 ? '600' : '800';
+
+  function startDuoFunDrill() {
     const ex = new Set();
+    const sc = estScore();
     const qs = [
-      ...sampleRealQuestions(ui === 0 ? '1' : ui === 1 ? '3' : '4', diff, 3, ex).slice(0, 3),
-      ...sampleRealQuestions('2', diff, 1, ex),
-      ...sampleRealQuestions('5', diff, 2, ex),
-      ...sampleRealQuestions(ui >= 2 ? '7' : '6', diff, 2, ex).slice(0, 2)
-    ];
+      buildWordMatchExercise(sc - 40),
+      buildWordBankExercise(sc - 20, ex),
+      buildWordMatchExercise(sc + 30),
+      buildWordBankExercise(sc + 40, ex),
+      ...sampleAdaptiveQuestions({ parts: ['2', '5'], targetScore: sc, count: 2, excludeIds: ex })
+    ].filter(Boolean);
+    launch({ mode: 'drill', title: '🧩 多鄰國配對＋拼句特訓', questions: qs, xpReward: 50, enableMistakeLoop: true, replay: startDuoFunDrill });
+  }
+
+  function startJumpExam(targetSecIdx) {
+    const sec = SECTIONS[targetSecIdx];
+    const ex = new Set();
+    const qs = sampleAdaptiveQuestions({ parts: ['1', '2', '3', '4', '5', '6', '7'], targetScore: sec.baseScore - 20, count: 8, excludeIds: ex });
     launch({
-      mode: 'unit_exam', isJump: jp, unitIdx: ui, unitId: u.id,
-      title: jp ? `跳級考：解鎖 Unit ${ui + 2}` : `Unit ${ui + 1} 階級晉級考試`,
-      questions: qs, xpReward: 100, replay: () => startUnitExam(ui, jp)
+      mode: 'jump_exam',
+      targetSecIdx,
+      title: `⚡ 跳級考：解鎖 ${sec.title}`,
+      questions: qs,
+      xpReward: 100,
+      replay: () => startJumpExam(targetSecIdx)
     });
-  };
-  const startLesson = (ui, li, leg = false) => {
-    const l = UNITS[ui].lessons[li];
+  }
+
+  function startCustomDrill(part = 'all', diff = 'all', count = 6) {
+    const targetScore = diff === '400' ? 390 : diff === '600' ? 620 : diff === '800' ? 820 : estScore();
+    const parts = part === 'all' ? ['all'] : [String(part)];
+    const qs = sampleAdaptiveQuestions({ parts, targetScore, count, excludeIds: new Set() });
     launch({
-      mode: leg ? 'legendary' : 'lesson',
-      unitIdx: ui, lessonId: l.id,
-      title: leg ? `傳奇挑戰：${l.title}` : l.title,
-      questions: sampleRealQuestions(leg ? 'all' : l.part, l.diff, l.count),
-      xpReward: leg ? l.xp * 2 : l.xp,
-      replay: () => startLesson(ui, li, leg)
+      mode: 'drill',
+      title: `${part === 'all' ? '全題型' : PART_LABELS[part]} 刷題`,
+      questions: qs,
+      xpReward: count * 7,
+      enableMistakeLoop: true,
+      replay: () => startCustomDrill(part, diff, count)
     });
-  };
+  }
 
   function startMistakeDrill() {
     const qs = state.mistakes.map((m) => {
@@ -1763,7 +2248,7 @@
       return mm ? randomizeQuestion(getDynamicQuestionByIndex(Number(mm[1]))) : null;
     }).filter(Boolean);
     if (!qs.length) return toast('目前沒有可特訓的錯題');
-    launch({ mode: 'mistake_drill', title: '錯題消除特訓', questions: shuffle(qs), xpReward: qs.length * 10, replay: startMistakeDrill });
+    launch({ mode: 'mistake_drill', title: '錯題消除特訓', questions: shuffle(qs).slice(0, 12), xpReward: Math.min(120, qs.length * 12), enableMistakeLoop: true, replay: startMistakeDrill });
   }
 
   function startRoleplay(idx) {
@@ -1793,7 +2278,7 @@
           <div style="flex:1">
             <div class="t-xs fw-black" style="color:var(--indigo)">${rp.partner}</div>
             <div class="t-md fw-bold" style="margin-top:2px">${renderInteractiveText(t.p)}</div>
-            <div class="t-xs c-muted" style="margin-top:4px">${escapeHtml(t.pZ)}</div>
+            <div class="t-xs c-muted" style="margin-top:4px">🌐 ${escapeHtml(t.pZ)}</div>
           </div>
           <div class="stack-xs">
             <button id="rp1" class="btn btn-xs btn-sky" type="button">🔊 1.0x</button>
@@ -1801,7 +2286,13 @@
           </div>
         </div>
         <div class="stack-sm">
-          ${t.ch.map((ch, i) => `<button data-ro="${i}" ${session.checked ? 'disabled' : ''} class="ro option-btn ${session.sel === i ? 'selected' : ''}" type="button"><span class="option-letter">${LETTERS[i]}</span><span style="flex:1">${escapeHtml(ch[0])}</span></button>`).join('')}
+          ${t.ch.map((ch, i) => `<button data-ro="${i}" ${session.checked ? 'disabled' : ''} class="ro option-btn ${session.sel === i ? 'selected' : ''}" type="button">
+            <span class="option-letter">${LETTERS[i]}</span>
+            <div class="opt-content">
+              <span>${escapeHtml(ch[0])}</span>
+              ${session.checked ? `<span class="opt-zh">🌐 整句翻譯：${escapeHtml(ch[1])}</span>` : ''}
+            </div>
+          </button>`).join('')}
         </div>
       </div>`;
     $('rp1').onclick = () => speakFallback(t.p, 0.96);
@@ -1825,8 +2316,8 @@
       btn.className = `btn btn-3d ${session.sel !== null ? 'btn-indigo' : 'btn-slate'}`;
     } else {
       const ch = t.ch[session.sel];
-      $('feedback-area').innerHTML = `<div class="t-sm fw-bold">✨ ${ch[1]} (${ch[3]}分)：${ch[2]}</div>`;
-      btn.textContent = session.tIdx + 1 === rp.turns.length ? '完成對話' : '下一回合';
+      $('feedback-area').innerHTML = `<div class="t-sm fw-bold">✨ ${ch[2]} (${ch[4]}分)：${ch[3]}</div>`;
+      btn.textContent = session.tIdx + 1 === rp.turns.length ? '完成對話' : '下一回合 →';
       btn.disabled = false;
       btn.className = 'btn btn-3d btn-green';
     }
@@ -1844,7 +2335,51 @@
     return `<div class="t-sm fw-bold">${renderInteractiveText(audioText)}</div>`;
   }
 
-  // Zero-flicker incremental option updater (never destroys audio player or resets scroll!)
+  // Format the full English sentence with the correct answer highlighted + full Traditional Chinese translation!
+  function renderFullSentenceTranslationCard(q) {
+    const ansText = Array.isArray(q.options) ? (q.options[q.answer] || '') : '';
+    const ansZh = Array.isArray(q.optionZh) ? (q.optionZh[q.answer] || '') : '';
+    let enHtml = '';
+    let speakTarget = '';
+
+    if (q.part === '5' && q.prompt) {
+      speakTarget = q.fullEn || q.prompt.replace(/_{2,}/, ansText);
+      enHtml = escapeHtml(q.prompt).replace(/_{2,}/, `<span class="ans-highlight">${escapeHtml(ansText)}</span>`);
+    } else if (q.part === '6' && q.fullEn) {
+      speakTarget = q.fullEn;
+      enHtml = escapeHtml(q.fullEn).replace(escapeHtml(ansText), `<span class="ans-highlight">${escapeHtml(ansText)}</span>`);
+    } else if (q.part === '1') {
+      speakTarget = ansText;
+      enHtml = `<span class="ans-highlight">(${LETTERS[q.answer]}) ${escapeHtml(ansText)}</span>`;
+    } else if (q.part === '2') {
+      speakTarget = `${q.audioText || ''} ${ansText}`.trim();
+      enHtml = `Q: ${escapeHtml(q.audioText || '')}<br/>A: <span class="ans-highlight">${escapeHtml(ansText)}</span>`;
+    } else {
+      speakTarget = `${q.prompt || ''} ${ansText}`.trim();
+      enHtml = `Q: ${escapeHtml(q.prompt || '')}<br/>✅ <span class="ans-highlight">(${LETTERS[q.answer]}) ${escapeHtml(ansText)}</span>`;
+    }
+
+    let zhFull = q.zhTranslation || '';
+    if (q.part === '2' && q.audioTranslation && ansZh) {
+      zhFull = `問：${q.audioTranslation}\n答：${ansZh}`;
+    } else if ((q.part === '3' || q.part === '4' || q.part === '7') && ansZh) {
+      const qZh = q.promptZh || q.zhTranslation || '';
+      zhFull = qZh ? `題意：${qZh}\n正解翻譯：${ansZh}` : `正解翻譯：${ansZh}`;
+    } else if (q.part === '1' && ansZh) {
+      zhFull = ansZh;
+    }
+
+    return `
+      <div class="full-tr-card pop-in">
+        <div class="row-between">
+          <span class="t-xs fw-black c-green">📝 完整原句與整句中文翻譯</span>
+          ${speakTarget ? `<button id="speak-full-sent-btn" data-sent="${escapeHtml(speakTarget)}" class="btn btn-xs btn-sky" type="button">🔊 整句朗讀</button>` : ''}
+        </div>
+        <div class="full-tr-en">${enHtml}</div>
+        <div class="full-tr-zh" style="white-space:pre-line">🌐 ${escapeHtml(zhFull || ansZh || q.explanation)}</div>
+      </div>`;
+  }
+
   function updateOptionStylesOnly() {
     const q = session.questions[session.qIndex];
     const b = $('lesson-body');
@@ -1862,29 +2397,176 @@
     updateFooter();
   }
 
+  function renderWordMatchQuestion(q) {
+    const b = $('lesson-body');
+    b.innerHTML = `
+      <div class="stack-md pop-in">
+        <div class="row-between">
+          <span class="pill pill-score">${escapeHtml(q.tag)} · ${session.qIndex + 1}/${session.questions.length}</span>
+          <span class="pill pill-sky">已配對 ${session.matchedSet.size} / ${q.pairs.length}</span>
+        </div>
+        <h2 class="t-lg fw-black" style="margin:0">${escapeHtml(q.prompt)}</h2>
+        <div class="match-grid">
+          <div class="stack-sm">
+            ${q.leftOrder.map((pIdx) => {
+              const done = session.matchedSet.has(pIdx);
+              const sel = session.matchLeft === pIdx;
+              return `<button data-ml="${pIdx}" class="match-tile ${done ? 'matched' : sel ? 'selected' : ''}" type="button">🔊 ${escapeHtml(q.pairs[pIdx].word)}</button>`;
+            }).join('')}
+          </div>
+          <div class="stack-sm">
+            ${q.rightOrder.map((pIdx) => {
+              const done = session.matchedSet.has(pIdx);
+              const sel = session.matchRight === pIdx;
+              return `<button data-mr="${pIdx}" class="match-tile ${done ? 'matched' : sel ? 'selected' : ''}" type="button">${escapeHtml(q.pairs[pIdx].zh)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+        ${session.checked ? `
+          <div class="full-tr-card pop-in">
+            <div class="t-xs fw-black c-green">📝 本組單字完整釋義與例句</div>
+            ${q.pairs.map((p) => `<div class="t-xs"><b>${escapeHtml(p.word)}</b>：${escapeHtml(p.fullZh)}${p.tip ? `<div class="c-muted">${escapeHtml(p.tip)}</div>` : ''}</div>`).join('')}
+          </div>` : ''}
+      </div>`;
+
+    const checkPair = () => {
+      if (session.matchLeft === null || session.matchRight === null) return;
+      const l = session.matchLeft, r = session.matchRight;
+      session.matchLeft = null; session.matchRight = null;
+      if (l === r) {
+        session.matchedSet.add(l);
+        playTone('pop');
+        if (session.matchedSet.size === q.pairs.length) {
+          session.checked = true;
+          session.isCorrect = true;
+          session.correctCount++;
+          session.firstTryCorrect++;
+          session.combo++;
+          session.maxCombo = Math.max(session.maxCombo, session.combo);
+          playTone('correct');
+        }
+        renderWordMatchQuestion(q);
+        updateFooter();
+      } else {
+        playTone('wrong');
+        const lEl = b.querySelector(`[data-ml="${l}"]`);
+        const rEl = b.querySelector(`[data-mr="${r}"]`);
+        lEl?.classList.remove('selected'); rEl?.classList.remove('selected');
+        lEl?.classList.add('wrong-flash'); rEl?.classList.add('wrong-flash');
+        setTimeout(() => { lEl?.classList.remove('wrong-flash'); rEl?.classList.remove('wrong-flash'); }, 320);
+      }
+    };
+
+    b.querySelectorAll('[data-ml]').forEach((btn) => (btn.onclick = () => {
+      const idx = Number(btn.dataset.ml);
+      if (session.matchedSet.has(idx)) return;
+      session.matchLeft = idx;
+      speakWord(q.pairs[idx].word, 0.98);
+      b.querySelectorAll('[data-ml]').forEach((el) => el.classList.toggle('selected', Number(el.dataset.ml) === idx));
+      checkPair();
+    }));
+    b.querySelectorAll('[data-mr]').forEach((btn) => (btn.onclick = () => {
+      const idx = Number(btn.dataset.mr);
+      if (session.matchedSet.has(idx)) return;
+      session.matchRight = idx;
+      b.querySelectorAll('[data-mr]').forEach((el) => el.classList.toggle('selected', Number(el.dataset.mr) === idx));
+      checkPair();
+    }));
+    updateFooter();
+  }
+
+  function renderWordBankQuestion(q) {
+    const b = $('lesson-body');
+    const pickedWords = session.wbPickedIndices.map((ti) => q.tiles[ti]);
+    b.innerHTML = `
+      <div class="stack-md pop-in">
+        <div class="row-between">
+          <span class="pill pill-score">${escapeHtml(q.tag)} · ${session.qIndex + 1}/${session.questions.length}</span>
+          <button id="wb-listen-hint" class="btn btn-xs btn-sky" type="button">🔊 聽整句發音提示</button>
+        </div>
+        <h2 class="t-md fw-black" style="margin:0">${escapeHtml(q.prompt)}</h2>
+        <div class="box-indigo">
+          <div class="t-xs fw-black c-muted">請拼出以下中文句子的英文：</div>
+          <div class="t-md fw-black" style="margin-top:3px">🌐 ${escapeHtml(q.targetChinese)}</div>
+        </div>
+        <div class="wb-answer-zone" id="wb-ans-zone">
+          ${pickedWords.length
+            ? session.wbPickedIndices.map((ti, pos) => `<button data-wb-rm="${pos}" ${session.checked ? 'disabled' : ''} class="wb-tile in-answer" type="button">${escapeHtml(q.tiles[ti])}</button>`).join('')
+            : '<span class="t-xs c-dim">👆 點選下方英文字塊排成完整句子...</span>'}
+        </div>
+        <div class="wb-bank-zone">
+          ${q.tiles.map((w, ti) => {
+            const used = session.wbPickedIndices.includes(ti);
+            return `<button data-wb-add="${ti}" ${session.checked || used ? 'disabled' : ''} class="wb-tile ${used ? 'used' : ''}" type="button">${escapeHtml(w)}</button>`;
+          }).join('')}
+        </div>
+        ${session.checked ? `
+          <div class="full-tr-card pop-in">
+            <div class="row-between">
+              <span class="t-xs fw-black c-green">📝 正確完整原句與整句翻譯</span>
+              <button id="wb-play-full" class="btn btn-xs btn-sky" type="button">🔊 整句朗讀</button>
+            </div>
+            <div class="full-tr-en">${escapeHtml(q.fullEn)}</div>
+            <div class="full-tr-zh">🌐 ${escapeHtml(q.zhTranslation)}</div>
+          </div>` : ''}
+      </div>`;
+
+    $('wb-listen-hint').onclick = () => speakFallback(q.fullEn, 0.9);
+    if ($('wb-play-full')) $('wb-play-full').onclick = () => speakFallback(q.fullEn, 0.96);
+    b.querySelectorAll('[data-wb-add]').forEach((btn) => (btn.onclick = () => {
+      if (session.checked) return;
+      const ti = Number(btn.dataset.wbAdd);
+      if (!session.wbPickedIndices.includes(ti)) {
+        session.wbPickedIndices.push(ti);
+        playTone('pop');
+        renderWordBankQuestion(q);
+      }
+    }));
+    b.querySelectorAll('[data-wb-rm]').forEach((btn) => (btn.onclick = () => {
+      if (session.checked) return;
+      const pos = Number(btn.dataset.wbRm);
+      session.wbPickedIndices.splice(pos, 1);
+      renderWordBankQuestion(q);
+    }));
+    updateFooter();
+  }
+
   function renderQuestion() {
     const q = session.questions[session.qIndex];
-    $('lesson-progress-bar').style.width = `${Math.round((session.qIndex / session.questions.length) * 100)}%`;
-    $('lesson-hearts-wrap').classList.toggle('hidden', ['placement', 'unit_exam', 'mock'].includes(session.mode));
+    const denom = Math.max(session.questions.length, session.initialTotal || 1);
+    $('lesson-progress-bar').style.width = `${Math.min(98, Math.round((session.qIndex / denom) * 100))}%`;
+    $('lesson-hearts-wrap').classList.toggle('hidden', ['placement', 'jump_exam', 'mock'].includes(session.mode));
     const mb = $('lesson-mode-badge');
-    const mLbl = { placement: '🎯 12 題定級', unit_exam: '🏆 晉級考 ≥80%', legendary: '👑 傳奇挑戰', mock: '⏱️ 20 題模考' }[session.mode];
+    const mLbl = q._isRetry ? '🔁 錯題重練' : { placement: '🎯 12 題定級', jump_exam: '⚡ 跳級測驗', legendary: '👑 傳奇挑戰', mock: '⏱️ 20 題模考' }[session.mode];
     if (mLbl) { mb.textContent = mLbl; mb.classList.remove('hidden'); } else mb.classList.add('hidden');
-    if (session.combo >= 2) { $('combo-text').textContent = `連對 ${session.combo} 題！`; $('combo-banner').classList.remove('hidden'); }
-    else $('combo-banner').classList.add('hidden');
+
+    if (session.adaptiveNote) {
+      $('combo-text').textContent = session.adaptiveNote;
+      $('combo-banner').classList.remove('hidden');
+    } else if (session.combo >= 2) {
+      $('combo-text').textContent = `連對 ${session.combo} 題！繼續保持！`;
+      $('combo-banner').classList.remove('hidden');
+    } else {
+      $('combo-banner').classList.add('hidden');
+    }
+
+    if (q.type === 'word_match') { playerSrcPath = ''; renderWordMatchQuestion(q); return; }
+    if (q.type === 'word_bank') { playerSrcPath = ''; renderWordBankQuestion(q); return; }
 
     const hasStudioMp3 = Boolean(q.audioFile);
     if (hasStudioMp3) prepareTrack(q.audioFile, q.cues);
     else playerSrcPath = '';
 
-    const showZh = Boolean(session.revealZh || session.checked);
-    const isBlindP1 = q.part === '1' && state.blindPart1 && !session.checked && !session.revealBlind;
-    const isBlindP2 = q.part === '2' && state.blindPart2 && !session.checked && !session.revealBlind;
+    const forceLegendaryBlind = session.mode === 'legendary';
+    const isBlindP1 = q.part === '1' && (state.blindPart1 || forceLegendaryBlind) && !session.checked && !session.revealBlind;
+    const isBlindP2 = q.part === '2' && (state.blindPart2 || forceLegendaryBlind) && !session.checked && !session.revealBlind;
     const isBlind = isBlindP1 || isBlindP2;
     const isDialogue = parseDialogueTurns(q.audioText).length >= 2;
     const prevSameGroup = session.qIndex > 0 && q.groupId && session.questions[session.qIndex - 1]?.groupId === q.groupId;
     const blankMatch = q.part === '6' ? String(q.prompt || '').match(/blank\s*\((\d)\)/i) : null;
     const activeBlank = blankMatch ? blankMatch[1] : null;
-    const zhText = q.zhTranslation || q.audioTranslation || '';
+    const zhHintText = q.promptZh || q.zhTranslation || q.audioTranslation || '';
+    const scoreBadge = q.tierScore ? `約 ${Math.round(q.tierScore / 10) * 10} 分難度` : `${q.difficulty} 分級`;
     const b = $('lesson-body');
 
     b.innerHTML = `
@@ -1892,14 +2574,26 @@
         <div class="row-between" style="flex-wrap:wrap">
           <span class="pill pill-muted">${escapeHtml(q.tag)} · ${session.qIndex + 1}/${session.questions.length}</span>
           <div class="row" style="gap:6px">
+            ${q._isRetry ? '<span class="pill pill-amber">🔁 答錯重練鞏固</span>' : ''}
             ${prevSameGroup ? '<span class="pill pill-sky">同題組續題</span>' : ''}
-            ${q.difficulty ? `<span class="pill ${q.difficulty === '800' ? 'pill-amber' : q.difficulty === '600' ? 'pill-sky' : 'pill-score'}">${q.difficulty} 分級</span>` : ''}
+            <span class="pill ${q.tierScore >= 750 ? 'pill-amber' : q.tierScore >= 520 ? 'pill-sky' : 'pill-score'}">${scoreBadge}</span>
           </div>
         </div>
 
         ${q.image ? `<div class="part1-frame"><img src="./${escapeHtml(q.image)}" alt="${escapeHtml(q.imageAlt)}" loading="eager" /></div>` : ''}
 
-        ${q.passage ? `<div class="passage-box">${renderInteractiveText(q.passage, session.checked && q.evidence ? q.evidence : '', activeBlank)}</div>` : ''}
+        ${q.passage ? `
+          <div class="stack-xs">
+            <div class="passage-box">${renderInteractiveText(q.passage, session.checked && q.evidence ? q.evidence : '', activeBlank)}</div>
+            ${session.checked && q.passageZh ? `
+              <div class="box-muted t-xs stack-xs">
+                <div class="row-between">
+                  <span class="fw-black c-green">📖 文章全文中文翻譯</span>
+                  <button id="toggle-pstr-btn" class="btn btn-xs btn-outline" type="button">${session.revealPassageZh ? '收合全文翻譯' : '展開全文翻譯'}</button>
+                </div>
+                <div id="pstr-box" class="${session.revealPassageZh ? '' : 'hidden'}" style="white-space:pre-line;line-height:1.65">${escapeHtml(q.passageZh)}</div>
+              </div>` : ''}
+          </div>` : ''}
 
         ${q.type === 'listening' && (hasStudioMp3 || q.audioText) ? `
           <div class="audio-panel">
@@ -1942,42 +2636,48 @@
             ${session.checked && q.audioText ? `
               <div class="box-sky stack-xs">
                 <div class="row-between">
-                  <span class="t-xs fw-black">🎧 聽力逐字稿${isDialogue ? '（點任一句重播該句真人錄音）' : ''}</span>
+                  <span class="t-xs fw-black">🎧 聽力英文逐字稿與整段翻譯${isDialogue ? '（點任一句可單句重播）' : ''}</span>
                   ${['1', '2'].includes(q.part) ? `<button id="play-ans-btn" class="btn btn-xs btn-green" type="button">🔊 聽正解錄音</button>` : ''}
                 </div>
                 ${renderTranscript(q.audioText)}
-                ${q.audioTranslation ? `<div class="t-xs c-muted" style="border-top:1px solid var(--sky-border);padding-top:6px">🌐 ${escapeHtml(q.audioTranslation)}</div>` : ''}
-                ${q.answerTranslation ? `<div class="t-xs fw-black c-green">✅ 正解翻譯：${escapeHtml(q.answerTranslation)}</div>` : ''}
+                ${q.audioTranslation ? `<div class="t-xs fw-bold" style="border-top:1px solid var(--sky-border);padding-top:6px;white-space:pre-line">🌐 聽力翻譯：${escapeHtml(q.audioTranslation)}</div>` : ''}
               </div>` : ''}
           </div>` : ''}
 
         <h2 class="t-lg fw-black" style="margin:0;line-height:1.45;white-space:pre-line">${renderInteractiveText(q.prompt)}</h2>
 
         <div class="row-between" style="flex-wrap:wrap">
-          <span class="t-xs fw-bold c-amber">👆 點擊橘色虛線單字可即時查詞發音</span>
+          <span class="t-xs fw-bold c-amber">👆 點橘色虛線單字可即時查詞發音</span>
           <div class="row" style="gap:6px">
-            ${((q.part === '1' && state.blindPart1) || (q.part === '2' && state.blindPart2)) && !session.checked ? `<button id="toggle-blind-btn" class="btn btn-xs btn-outline" type="button">${session.revealBlind ? '🙈 切回盲聽' : '👁 顯示選項文字'}</button>` : ''}
-            ${zhText ? `<button id="tz-b" class="btn btn-xs ${showZh ? 'btn-green' : 'btn-outline'}" type="button">🌐 ${showZh ? '隱藏翻譯' : '中文翻譯'}</button>` : ''}
+            ${((q.part === '1' && (state.blindPart1 || forceLegendaryBlind)) || (q.part === '2' && (state.blindPart2 || forceLegendaryBlind))) && !session.checked ? `<button id="toggle-blind-btn" class="btn btn-xs btn-outline" type="button">${session.revealBlind ? '🙈 切回盲聽' : '👁 顯示選項文字'}</button>` : ''}
+            ${!session.checked && zhHintText ? `<button id="tz-b" class="btn btn-xs ${session.revealZh ? 'btn-green' : 'btn-outline'}" type="button">💡 ${session.revealZh ? '隱藏題意提示' : '看中文題意提示'}</button>` : ''}
           </div>
         </div>
 
-        <div id="zh-box" class="box-green t-xs fw-bold ${zhText && showZh ? '' : 'hidden'}">🌐 ${escapeHtml(zhText)}</div>
+        ${!session.checked && zhHintText ? `<div id="zh-box" class="box-green t-xs fw-bold ${session.revealZh ? '' : 'hidden'}">🌐 題意提示：${escapeHtml(zhHintText)}</div>` : ''}
         ${session.checked && q.evidence ? `<div class="box-amber t-xs"><b>📌 原文證據定位（${escapeHtml(q.evidenceLocation || '關鍵句')}）：</b>已於上方文章黃底標出</div>` : ''}
 
+        <!-- Answer Options: Once checked, EVERY option displays its Chinese translation right underneath! -->
         <div class="stack-sm">
           ${q.options.map((o, i) => {
             const sel = session.selectedOption === i;
             let cls = sel ? 'selected' : '';
             if (session.checked) cls = i === q.answer ? 'is-correct' : sel ? 'is-wrong' : '';
+            const optZh = Array.isArray(q.optionZh) && q.optionZh[i] ? q.optionZh[i] : '';
             return `<button data-o="${i}" ${session.checked ? 'disabled' : ''} class="opt option-btn ${cls}" type="button">
               <span class="option-letter">${LETTERS[i] || i + 1}</span>
-              <span class="opt-text" data-real="${escapeHtml(o)}" style="flex:1">${isBlind ? `選項 (${LETTERS[i]}) — 請聽語音作答` : escapeHtml(o)}</span>
+              <div class="opt-content">
+                <span class="opt-text">${isBlind ? `選項 (${LETTERS[i]}) — 請聽語音作答` : escapeHtml(o)}</span>
+                ${session.checked && optZh ? `<span class="opt-zh">🌐 ${escapeHtml(optZh)}</span>` : ''}
+              </div>
             </button>`;
           }).join('')}
         </div>
+
+        <!-- Prominent Full-Sentence English + Full Traditional Chinese Translation right below the answers! -->
+        ${session.checked ? renderFullSentenceTranslationCard(q) : ''}
       </div>`;
 
-    // Bind audio controls (ZERO re-render!)
     if (hasStudioMp3) {
       syncPlayerUI();
       if ($('mp3-play-btn')) $('mp3-play-btn').onclick = () => toggleStudioMp3(q.audioFile, q.cues);
@@ -1990,9 +2690,7 @@
       if ($('p2-q-only') && q.cues?.length) {
         $('p2-q-only').onclick = () => playStudioMp3(q.audioFile, q.cues[0][0], q.cues[0][1] + 0.08, q.cues);
       }
-      if ($('p2-all')) {
-        $('p2-all').onclick = () => playStudioMp3(q.audioFile, 0, null, q.cues);
-      }
+      if ($('p2-all')) $('p2-all').onclick = () => playStudioMp3(q.audioFile, 0, null, q.cues);
       b.querySelectorAll('.spd-b').forEach((sb) => (sb.onclick = () => {
         applyPlayerRate(Number(sb.dataset.spd));
         save();
@@ -2020,7 +2718,18 @@
       };
     }
 
-    // Dialogue bubble single-turn studio replay!
+    if ($('speak-full-sent-btn')) {
+      $('speak-full-sent-btn').onclick = (e) => speakFallback(e.currentTarget.dataset.sent, 0.94);
+    }
+
+    if ($('toggle-pstr-btn')) {
+      $('toggle-pstr-btn').onclick = () => {
+        session.revealPassageZh = !session.revealPassageZh;
+        $('pstr-box')?.classList.toggle('hidden', !session.revealPassageZh);
+        $('toggle-pstr-btn').textContent = session.revealPassageZh ? '收合全文翻譯' : '展開全文翻譯';
+      };
+    }
+
     b.querySelectorAll('.dialogue-turn').forEach((el) => (el.onclick = (e) => {
       if (e.target.closest('.word-token')) return;
       const ti = Number(el.dataset.turn);
@@ -2032,13 +2741,11 @@
       }
     }));
 
-    // Incremental toggles (never interrupt playing audio!)
     if ($('tz-b')) {
       $('tz-b').onclick = () => {
         session.revealZh = !session.revealZh;
-        const box = $('zh-box');
-        if (box) box.classList.toggle('hidden', !session.revealZh);
-        $('tz-b').textContent = `🌐 ${session.revealZh ? '隱藏翻譯' : '中文翻譯'}`;
+        $('zh-box')?.classList.toggle('hidden', !session.revealZh);
+        $('tz-b').textContent = `💡 ${session.revealZh ? '隱藏題意提示' : '看中文題意提示'}`;
         $('tz-b').className = `btn btn-xs ${session.revealZh ? 'btn-green' : 'btn-outline'}`;
       };
     }
@@ -2052,7 +2759,6 @@
       };
     }
 
-    // Zero-flicker option selection!
     b.querySelectorAll('.opt').forEach((x) => (x.onclick = () => {
       if (session.checked) return;
       session.selectedOption = Number(x.dataset.o);
@@ -2069,6 +2775,40 @@
     const btn = $('lesson-action-btn');
     const exp = $('explain-answer-btn');
 
+    if (q.type === 'word_match') {
+      exp.classList.add('hidden');
+      ft.className = `lesson-footer ${session.checked ? 'correct' : ''}`;
+      fb.innerHTML = session.checked
+        ? '<div class="t-sm fw-black c-green">🎉 全數配對成功！太棒了！</div>'
+        : '<div class="t-xs c-dim">點選左邊英文與右邊中文完成 4 組配對</div>';
+      btn.textContent = session.checked ? '繼續下一題 →' : '請完成配對';
+      btn.disabled = !session.checked;
+      btn.className = `btn btn-3d ${session.checked ? 'btn-green' : 'btn-slate'}`;
+      return;
+    }
+
+    if (q.type === 'word_bank') {
+      exp.classList.add('hidden');
+      if (!session.checked) {
+        ft.className = 'lesson-footer';
+        fb.innerHTML = '<div class="t-xs c-dim">點選字塊排好整句後按「檢查答案」</div>';
+        const ok = session.wbPickedIndices.length > 0;
+        btn.textContent = '檢查答案';
+        btn.disabled = !ok;
+        btn.className = `btn btn-3d ${ok ? 'btn-green' : 'btn-slate'}`;
+      } else {
+        ft.className = `lesson-footer ${session.isCorrect ? 'correct' : 'wrong'}`;
+        fb.innerHTML = `<div class="t-sm fw-bold ${session.isCorrect ? 'c-green' : 'c-rose'}">
+          <span class="fw-black">${session.isCorrect ? '✅ 拼句完全正確！' : `💪 正確排法：${escapeHtml(q.fullEn)}`}</span>
+          <div class="t-xs" style="margin-top:2px;color:var(--text-2)">🌐 ${escapeHtml(q.zhTranslation)}${!session.isCorrect && session.enableMistakeLoop ? '（稍後會再帶你練一次！）' : ''}</div>
+        </div>`;
+        btn.textContent = '繼續下一題 →';
+        btn.disabled = false;
+        btn.className = `btn btn-3d ${session.isCorrect ? 'btn-green' : 'btn-rose'}`;
+      }
+      return;
+    }
+
     if (!session.checked) {
       exp.classList.add('hidden');
       ft.className = 'lesson-footer';
@@ -2080,11 +2820,13 @@
     } else {
       if (state.isMaxMember) exp.classList.remove('hidden');
       ft.className = `lesson-footer ${session.isCorrect ? 'correct' : 'wrong'}`;
+      const retryHint = !session.isCorrect && session.enableMistakeLoop ? ' 💪 別灰心，這題最後會再帶你練到會！' : '';
       fb.innerHTML = `<div class="t-sm fw-bold ${session.isCorrect ? 'c-green' : 'c-rose'}">
         <span class="fw-black">${session.isCorrect ? '✅ 答對了！' : `❌ 正解：(${LETTERS[q.answer]}) ${escapeHtml(q.options[q.answer])}`}</span>
-        <div class="t-xs" style="margin-top:2px;color:var(--text-2)">${escapeHtml(q.explanation)}</div>
+        <div class="t-xs" style="margin-top:2px;color:var(--text-2)">${escapeHtml(q.explanation)}${retryHint}</div>
       </div>`;
-      btn.textContent = session.qIndex + 1 === session.questions.length ? '查看成績結果' : '繼續下一題 →';
+      const isLast = session.qIndex + 1 === session.questions.length && session.retryQueue.length === 0;
+      btn.textContent = isLast ? '查看成績結果 🏆' : '繼續下一題 →';
       btn.disabled = false;
       btn.className = `btn btn-3d ${session.isCorrect ? 'btn-green' : 'btn-rose'}`;
     }
@@ -2093,6 +2835,7 @@
   function openExplain() {
     if (!session?.questions) return;
     const q = session.questions[session.qIndex];
+    if (!q.options) return;
     const words = [];
     const seen = new Set();
     ([q.passage || '', q.prompt || '', q.audioText || '', ...(q.options || [])].join(' ').match(/[A-Za-z]+/g) || []).forEach((w) => {
@@ -2103,21 +2846,20 @@
 
     const b = $('explain-modal-body');
     b.innerHTML = `
+      ${renderFullSentenceTranslationCard(q)}
       ${q.passage ? `<div class="box-muted t-xs" style="white-space:pre-line;max-height:170px;overflow-y:auto">${renderInteractiveText(q.passage, q.evidence || '')}</div>` : ''}
-      <div class="box-muted stack-xs">
-        <div class="t-sm fw-bold">${renderInteractiveText(q.prompt)}</div>
-        ${q.zhTranslation ? `<div class="box-green t-xs fw-bold">🌐 ${escapeHtml(q.zhTranslation)}</div>` : ''}
-        ${q.audioText ? `<div class="box-sky stack-xs"><div class="t-xs fw-bold">🎧 ${renderInteractiveText(q.audioText)}</div><div class="row"><button id="es1" class="btn btn-xs btn-sky" type="button">🎙️ 播錄音</button><button id="es-stop" class="btn btn-xs btn-outline" type="button">⏹ 停止</button></div></div>` : ''}
-      </div>
+      ${q.passageZh ? `<div class="box-green t-xs" style="white-space:pre-line"><b>📖 全文翻譯：</b>\n${escapeHtml(q.passageZh)}</div>` : ''}
       <div class="stack-xs">
-        <div class="t-xs fw-black c-muted">逐選項診斷分析</div>
+        <div class="t-xs fw-black c-muted">逐選項中文翻譯與誘答診斷</div>
         ${q.options.map((o, i) => {
           const isAns = i === q.answer;
           const isSelWrong = !session.isCorrect && i === session.selectedOption;
+          const ozh = Array.isArray(q.optionZh) && q.optionZh[i] ? q.optionZh[i] : '';
           const note = Array.isArray(q.choiceNotes) && q.choiceNotes[i] ? q.choiceNotes[i] : '';
           return `<div class="${isAns ? 'box-green' : isSelWrong ? 'box-rose' : 'box-muted'} t-xs">
             <div class="row-between fw-black"><span>(${LETTERS[i]}) ${escapeHtml(o)}</span><span>${isAns ? '✅ 正解' : isSelWrong ? '❌ 你的選擇' : ''}</span></div>
-            ${note ? `<div style="margin-top:3px;opacity:.92">${escapeHtml(note)}</div>` : ''}
+            ${ozh ? `<div style="margin-top:2px;font-weight:700">🌐 ${escapeHtml(ozh)}</div>` : ''}
+            ${note ? `<div style="margin-top:2px;opacity:.9">${escapeHtml(note)}</div>` : ''}
           </div>`;
         }).join('')}
       </div>
@@ -2133,8 +2875,8 @@
             const m = state.masteredVocab.includes(w.key);
             return `<div class="card card-tight row-between" style="align-items:flex-start;opacity:${m ? 0.72 : 1}">
               <div>
-                <div class="t-sm fw-black">${escapeHtml(w.key)} <span class="t-xs mono c-dim">${escapeHtml(w.ipa)}</span> <span class="t-xs c-green">${escapeHtml(w.zh)}</span></div>
-                <div class="t-xs c-muted">${escapeHtml(w.tip)}</div>
+                <div class="t-sm fw-black">${escapeHtml(w.key)} <span class="t-xs mono c-dim">${escapeHtml(w.ipa || '')}</span> <span class="t-xs c-green">${escapeHtml(w.pos)} ${escapeHtml(w.zh)}</span></div>
+                <div class="t-xs c-muted">${escapeHtml(w.tip || '')}</div>
               </div>
               <div class="stack-xs" style="flex-shrink:0">
                 <button data-esw="${escapeHtml(w.key)}" class="esw btn btn-xs btn-sky" type="button">🔊</button>
@@ -2144,8 +2886,8 @@
           }).join('')}
         </div>` : ''}`;
 
-    if ($('es1')) $('es1').onclick = () => (q.audioFile ? playStudioMp3(q.audioFile, 0, null, q.cues) : speakFallback(q.audioText, 0.96));
-    if ($('es-stop')) $('es-stop').onclick = stopAllAudio;
+    const fullBtn = b.querySelector('#speak-full-sent-btn');
+    if (fullBtn) fullBtn.onclick = (e) => speakFallback(e.currentTarget.dataset.sent, 0.94);
     b.querySelectorAll('.esw').forEach((x) => (x.onclick = () => speakWord(x.dataset.esw, 0.98)));
     b.querySelectorAll('.em').forEach((x) => (x.onclick = () => {
       const w = x.dataset.em;
@@ -2191,13 +2933,54 @@
     speakWord(e.key, 0.98, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
   }
 
+  // Live Mid-Lesson Adaptive Swapper (swaps upcoming standalone question up/down based on streak!)
+  function applyLiveAdaptation(ok) {
+    if (!session || session.inRetryPhase) return;
+    const nextStandaloneIdx = session.questions.findIndex((item, idx) => idx > session.qIndex && !item.groupId && item.type === 'choice');
+    if (ok && session.combo >= 3 && session.harderPool.length && nextStandaloneIdx !== -1) {
+      const harder = session.harderPool.shift();
+      if (harder && (harder.tierScore || 600) > (session.questions[nextStandaloneIdx].tierScore || 500)) {
+        session.questions[nextStandaloneIdx] = harder;
+        session.adaptiveNote = `🔥 連對 ${session.combo} 題！已自動微升下一題難度`;
+      }
+    } else if (!ok && session.wrongStreak >= 2 && session.easierPool.length && nextStandaloneIdx !== -1) {
+      const easier = session.easierPool.shift();
+      if (easier) {
+        session.questions[nextStandaloneIdx] = easier;
+        session.adaptiveNote = '🌱 別擔心，下一題已微調為基礎鞏固題！';
+      }
+    } else {
+      session.adaptiveNote = '';
+    }
+  }
+
+  function recordPartStat(part, ok) {
+    if (!part || !['1', '2', '3', '4', '5', '6', '7'].includes(String(part))) return;
+    if (!state.partStats[part]) state.partStats[part] = { ok: 0, tot: 0 };
+    state.partStats[part].tot++;
+    if (ok) state.partStats[part].ok++;
+  }
+
+  function updateDynamicSkillRating(q, ok) {
+    if (q._isRetry) return;
+    const qSc = Number(q.tierScore) || 550;
+    const cur = Number(state.skillRating) || 360;
+    if (ok) {
+      const gain = qSc >= cur ? 7 : 3;
+      state.skillRating = Math.min(990, cur + gain);
+    } else {
+      const drop = qSc <= cur ? 6 : 2;
+      state.skillRating = Math.max(280, cur - drop);
+    }
+  }
+
   function handleAction() {
     if (!session) return;
     if (session.mode === 'roleplay') {
       const rp = session.rp;
       if (!session.checked) {
         session.checked = true;
-        session.score += rp.turns[session.tIdx].ch[session.sel][3];
+        session.score += rp.turns[session.tIdx].ch[session.sel][4];
         playTone('correct');
         renderRoleplay();
       } else if (session.tIdx + 1 < rp.turns.length) {
@@ -2211,18 +2994,41 @@
     }
 
     const q = session.questions[session.qIndex];
+
+    // Word Match finishes automatically upon 4th pair; button advances to next question
+    if (q.type === 'word_match' && session.checked) {
+      advanceToNextQuestion();
+      return;
+    }
+
     if (!session.checked) {
       stopAllAudio();
-      const ok = session.selectedOption === q.answer;
+      let ok = false;
+      if (q.type === 'word_bank') {
+        const built = session.wbPickedIndices.map((ti) => q.tiles[ti]).join(' ').toLowerCase();
+        const target = q.expectedTokens.join(' ').toLowerCase();
+        ok = built === target;
+        if (q.baseId) markQuestionSeen(q.baseId);
+      } else {
+        ok = session.selectedOption === q.answer;
+        markQuestionSeen(q.id);
+      }
+
       session.checked = true;
       session.isCorrect = ok;
-      if (q.skill === 'listening') { session.lTotal++; session.lMax += q.weight; if (ok) { session.lCorrect++; session.lPts += q.weight; } }
-      else { session.rTotal++; session.rMax += q.weight; if (ok) { session.rCorrect++; session.rPts += q.weight; } }
 
-      if (q.id && !seenSet.has(q.id)) { seenSet.add(q.id); state.seenQuestions.push(q.id); }
+      if (!q._isRetry) {
+        if (q.skill === 'listening') { session.lTotal++; session.lMax += q.weight; if (ok) { session.lCorrect++; session.lPts += q.weight; } }
+        else { session.rTotal++; session.rMax += q.weight; if (ok) { session.rCorrect++; session.rPts += q.weight; } }
+        recordPartStat(q.part, ok);
+        updateDynamicSkillRating(q, ok);
+      }
+
       if (ok) {
         session.correctCount++;
+        if (!q._isRetry) session.firstTryCorrect++;
         session.combo++;
+        session.wrongStreak = 0;
         session.maxCombo = Math.max(session.maxCombo, session.combo);
         if (session.mode === 'mistake_drill') {
           state.mistakes = state.mistakes.filter((m) => m.id !== q.id);
@@ -2231,52 +3037,79 @@
         playTone('correct');
       } else {
         session.combo = 0;
+        session.wrongStreak++;
         playTone('wrong');
-        if (!state.isMaxMember && !['placement', 'unit_exam', 'mock'].includes(session.mode)) {
+        if (!state.isMaxMember && !['placement', 'jump_exam', 'mock'].includes(session.mode) && !q._isRetry) {
           state.hearts = Math.max(0, state.hearts - 1);
         }
-        if (!state.mistakes.some((m) => m.id === q.id)) {
+        if (q.options && !state.mistakes.some((m) => m.id === q.id)) {
           state.mistakes.push({
             id: q.id,
             tag: q.tag,
             prompt: q.prompt + (q.audioText ? `\n(${q.audioText.slice(0, 140)})` : ''),
             correctText: q.options[q.answer],
+            fullZh: q.zhTranslation || (q.optionZh ? q.optionZh[q.answer] : ''),
             explanation: q.explanation
           });
         }
+        // Queue for Duolingo end-of-lesson mistake replay!
+        if (session.enableMistakeLoop && session.retryQueue.length < 6) {
+          const clone = { ...q, _isRetry: true };
+          session.retryQueue.push(clone);
+        }
       }
+      applyLiveAdaptation(ok);
       save(); updateHeader(); renderQuestion();
     } else {
-      if (!state.isMaxMember && state.hearts <= 0 && !['placement', 'unit_exam', 'mock'].includes(session.mode)) {
+      if (!state.isMaxMember && state.hearts <= 0 && !['placement', 'jump_exam', 'mock'].includes(session.mode)) {
         stopAllAudio(); stopTimer(); hideModal('lesson-overlay'); showModal('hearts-modal'); session = null; return;
       }
-      if (session.qIndex + 1 < session.questions.length) {
-        stopAllAudio();
-        session.qIndex++;
-        session.checked = false;
-        session.selectedOption = null;
-        session.revealZh = false;
-        session.revealBlind = false;
-        renderQuestion();
-        $('lesson-body').scrollTop = 0;
-      } else {
-        finishSession();
-      }
+      advanceToNextQuestion();
     }
   }
 
+  function advanceToNextQuestion() {
+    stopAllAudio();
+    if (session.qIndex + 1 < session.questions.length) {
+      session.qIndex++;
+    } else if (session.retryQueue.length > 0) {
+      // Append queued mistakes cleanly so learner finishes at 100% mastery!
+      session.inRetryPhase = true;
+      const nextRetry = session.retryQueue.shift();
+      session.questions.push(nextRetry);
+      session.qIndex++;
+      toast('🔁 進入錯題重練環節，答對就完美通關！');
+    } else {
+      finishSession();
+      return;
+    }
+    session.checked = false;
+    session.selectedOption = null;
+    session.wbPickedIndices = [];
+    session.matchLeft = null;
+    session.matchRight = null;
+    session.matchedSet = new Set();
+    session.revealZh = false;
+    session.revealPassageZh = false;
+    session.revealBlind = false;
+    renderQuestion();
+    $('lesson-body').scrollTop = 0;
+  }
+
   function finishSession() {
-    const tot = session.questions.length;
-    const acc = Math.round((session.correctCount / tot) * 100);
-    const xp = session.xpReward * (boostOn() ? 2 : 1);
+    const initTot = session.initialTotal || session.questions.length;
+    const acc = Math.min(100, Math.round((session.firstTryCorrect / initTot) * 100));
+    const comboBonus = session.maxCombo >= 4 ? 15 : 0;
+    const xp = (session.xpReward + comboBonus) * (boostOn() ? 2 : 1);
     const gems = session.mode === 'placement' || session.mode === 'mock' ? 60 : 25;
     state.xp += xp; state.weeklyXp += xp; state.todayXp += xp; state.gems += gems;
     state.maxComboToday = Math.max(state.maxComboToday, session.maxCombo);
     state.todayLessons++;
     touchStreak();
 
-    let head = '練習完成！';
-    let sub = '';
+    let head = '完美通關！';
+    let sub = session.inRetryPhase ? `首輪正確率 ${acc}% · 錯題已全數訂正精通 ✓` : `正確率 ${acc}% · 目前戰力 ${estScore()} 分`;
+
     if (session.mode === 'placement') {
       const lRatio = session.lMax > 0 ? session.lPts / session.lMax : 0;
       const rRatio = session.rMax > 0 ? session.rPts / session.rMax : 0;
@@ -2286,26 +3119,35 @@
       state.placementListening = eL;
       state.placementReading = eR;
       state.placementScore = Math.min(990, eL + eR);
-      head = `多益預估落點：${state.placementScore} 分`;
-      sub = `聽力約 ${eL} 分 · 閱讀約 ${eR} 分`;
+      state.skillRating = state.placementScore;
+      // Auto-unlock matching section on path!
+      let bestSec = 0;
+      SECTIONS.forEach((s, idx) => { if (state.placementScore >= s.min) bestSec = idx; });
+      state.unlockedSectionIdx = Math.max(state.unlockedSectionIdx || 0, bestSec);
+      head = `多益定級落點：${state.placementScore} 分`;
+      sub = `聽力約 ${eL} 分 · 閱讀約 ${eR} 分（已為你開啟第 ${bestSec + 1} 區進度！）`;
     } else if (session.mode === 'mock') {
       const lPct = session.lTotal ? Math.round((session.lCorrect / session.lTotal) * 100) : 0;
       const rPct = session.rTotal ? Math.round((session.rCorrect / session.rTotal) * 100) : 0;
       head = `20 題迷你模考完成 (${acc}%)`;
-      sub = `聽力 ${session.lCorrect}/${session.lTotal} (${lPct}%) · 閱讀 ${session.rCorrect}/${session.rTotal} (${rPct}%)`;
-    } else if (session.mode === 'unit_exam') {
-      if (acc >= 80) {
-        if (!state.passedUnitExams.includes(session.unitId)) state.passedUnitExams.push(session.unitId);
-        if (session.isJump) UNITS[session.unitIdx].lessons.forEach((l) => { if (!state.completedLessons.includes(l.id)) state.completedLessons.push(l.id); });
-        head = `🎉 晉級考通過 (${acc}%)！已解鎖下一階`;
+      sub = `聽力 ${session.lCorrect}/${session.lTotal} (${lPct}%) · 閱讀 ${session.rCorrect}/${session.rTotal} (${rPct}%) · 戰力 ${estScore()} 分`;
+    } else if (session.mode === 'jump_exam') {
+      if (acc >= 75) {
+        state.unlockedSectionIdx = Math.max(state.unlockedSectionIdx || 0, session.targetSecIdx);
+        state.skillRating = Math.max(state.skillRating, SECTIONS[session.targetSecIdx].baseScore);
+        head = `🎉 跳級成功 (${acc}%)！已解鎖 ${SECTIONS[session.targetSecIdx].title}`;
       } else {
-        head = `未達 80% 及格線 (${acc}%)，複習後再戰！`;
+        head = `未達 75% 跳級門檻 (${acc}%)，建議從前一區穩步累積信心！`;
       }
     } else if (session.mode === 'lesson' || session.mode === 'legendary') {
-      if (!state.completedLessons.includes(session.lessonId)) state.completedLessons.push(session.lessonId);
-      if (session.mode === 'legendary' && acc >= 66 && !state.legendaryLessons.includes(session.lessonId)) {
-        state.legendaryLessons.push(session.lessonId);
-        head = '👑 傳奇挑戰制霸！';
+      const lid = session.lessonId;
+      const curCrown = getNodeCrown(lid);
+      if (!session.isWarmupReplay) {
+        const nextC = Math.max(curCrown, session.crownTarget || 1);
+        state.nodeCrowns[lid] = nextC;
+        if (!state.completedLessons.includes(lid)) state.completedLessons.push(lid);
+        if (nextC >= 4 && !state.legendaryLessons.includes(lid)) state.legendaryLessons.push(lid);
+        head = nextC >= 4 ? '👑 傳奇紫冠制霸！' : `⭐ 摘下第 ${nextC} 顆皇冠！`;
       }
     }
     save(); updateHeader(); showFinish(head, xp, gems, acc, sub);
@@ -2332,11 +3174,11 @@
         <div class="grid-3" style="max-width:420px;margin:0 auto;width:100%">
           <div class="box-amber"><div class="t-xs fw-black">經驗值</div><div class="t-lg fw-black">+${xp}</div></div>
           <div class="box-sky"><div class="t-xs fw-black">寶石</div><div class="t-lg fw-black">+${gems} 💎</div></div>
-          <div class="box-green"><div class="t-xs fw-black">正確率</div><div class="t-lg fw-black">${acc}%</div></div>
+          <div class="box-green"><div class="t-xs fw-black">首輪正確</div><div class="t-lg fw-black">${acc}%</div></div>
         </div>
       </div>`;
     const btn = $('lesson-action-btn');
-    btn.textContent = '回到主畫面';
+    btn.textContent = '回到學習路徑';
     btn.disabled = false;
     btn.className = 'btn btn-3d btn-sky';
   }
@@ -2344,7 +3186,7 @@
   /* -------------------- Event Wiring -------------------- */
   function bindEvents() {
     $$('.nav-tab,.nav-tab-mobile').forEach((b) => (b.onclick = () => { state.activeTab = b.dataset.tab; save(); renderTab(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
-    $('header-score-pill').onclick = () => (state.hasTakenPlacement ? (state.activeTab = 'stats', save(), renderTab()) : startPlacement());
+    $('header-score-pill').onclick = () => { state.activeTab = 'stats'; save(); renderTab(); };
     $('toggle-sound-btn').onclick = () => { state.soundEnabled = !state.soundEnabled; save(); updateHeader(); };
     $('open-ios-guide-btn').onclick = () => showModal('ios-guide-modal');
     $('dismiss-ios-banner-btn').onclick = () => { state.dismissedIosBanner = true; save(); updateHeader(); };
@@ -2354,12 +3196,13 @@
     $('explain-answer-btn').onclick = openExplain;
     $('replay-session-btn').onclick = () => { const fn = session?.replay; if (fn) fn(); };
     $('close-guidebook-btn').onclick = () => hideModal('guidebook-modal');
+    $('close-np-btn').onclick = () => hideModal('node-popover-modal');
     $('close-explain-btn').onclick = () => hideModal('explain-modal');
     $('close-word-popup-btn').onclick = () => { stopFallbackSpeech(); hideModal('word-popup-modal'); };
     $('refill-hearts-free').onclick = () => { state.hearts = 5; save(); updateHeader(); hideModal('hearts-modal'); toast('已補滿 5 顆愛心 ❤️'); };
     $('close-hearts-modal').onclick = () => hideModal('hearts-modal');
     $('cancel-reset-btn').onclick = () => hideModal('reset-modal');
-    $('confirm-reset-btn').onclick = () => { state = { ...DEF }; seenSet = new Set(); applyTheme(); save(); hideModal('reset-modal'); renderTab(); showModal('placement-intro-modal'); };
+    $('confirm-reset-btn').onclick = () => { state = { ...DEF }; rebuildSeenMaps(); applyTheme(); save(); hideModal('reset-modal'); renderTab(); showModal('placement-intro-modal'); };
     $('exit-lesson-btn').onclick = () => { stopAllAudio(); stopTimer(); hideModal('lesson-overlay'); session = null; renderTab(); };
     $('lesson-action-btn').onclick = () => {
       if (!session) return;
@@ -2368,23 +3211,24 @@
     };
     $$('[data-close-backdrop]').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) hideModal(m.id); }));
     document.addEventListener('click', (e) => {
-      if (e.target.closest?.('button.opt')) return; // Never hijack answer-option clicks
+      if (e.target.closest?.('button.opt') || e.target.closest?.('.match-tile') || e.target.closest?.('.wb-tile')) return;
       const tok = e.target.closest?.('.word-token');
       if (tok?.dataset.lookup) { e.stopPropagation(); openWordPopup(tok.dataset.lookup); }
     });
     document.addEventListener('keydown', (e) => {
-      const openModals = ['word-popup-modal', 'explain-modal', 'guidebook-modal', 'ios-guide-modal', 'hearts-modal', 'reset-modal'].filter((id) => !$(id).classList.contains('hidden'));
+      const openModals = ['word-popup-modal', 'explain-modal', 'guidebook-modal', 'node-popover-modal', 'ios-guide-modal', 'hearts-modal', 'reset-modal'].filter((id) => !$(id).classList.contains('hidden'));
       if (e.key === 'Escape' && openModals.length) { hideModal(openModals[0]); return; }
       if (openModals.length || !session || $('lesson-overlay').classList.contains('hidden')) return;
-      if (session.mode !== 'roleplay' && !session.checked && !session.finished) {
+      const curQ = session.questions?.[session.qIndex];
+      if (session.mode !== 'roleplay' && !session.checked && !session.finished && Array.isArray(curQ?.options)) {
         const n = Number(e.key);
-        if (n >= 1 && n <= session.questions[session.qIndex].options.length) { session.selectedOption = n - 1; updateOptionStylesOnly(); }
+        if (n >= 1 && n <= curQ.options.length) { session.selectedOption = n - 1; updateOptionStylesOnly(); }
       }
       if (e.key === 'Enter' && !$('lesson-action-btn').disabled) $('lesson-action-btn').click();
     });
   }
 
-  /* -------------------- Bootstrap & Service Worker -------------------- */
+  /* -------------------- Bootstrap, Two-Stage Fast Bank Load & Service Worker -------------------- */
   async function init() {
     loadState();
     bindEvents();
@@ -2393,7 +3237,8 @@
     try {
       const [bRes, vRes] = await Promise.all([fetch('./data/bank.json'), fetch('./data/vocab.json')]);
       if (bRes.ok) {
-        BANK = await bRes.json();
+        const core = await bRes.json();
+        BANK = core;
         BANK_BY_ID = new Map(BANK.map((q) => [q.id, q]));
       }
       if (vRes.ok) VOCAB = await vRes.json();
@@ -2404,12 +3249,32 @@
       showModal('placement-intro-modal');
     }
 
+    // Stage 2: Silently merge extended 3,050-question Part 5 pack right after initial render!
+    setTimeout(async () => {
+      try {
+        const extRes = await fetch('./data/bank-ext.json');
+        if (extRes.ok) {
+          const ext = await extRes.json();
+          if (Array.isArray(ext) && ext.length) {
+            for (const q of ext) {
+              if (!BANK_BY_ID.has(q.id)) {
+                BANK.push(q);
+                BANK_BY_ID.set(q.id, q);
+              }
+            }
+            extLoaded = true;
+            if (!session) renderTab();
+          }
+        }
+      } catch {}
+    }, 120);
+
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v21')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v30')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v21', '1');
+          sessionStorage.setItem('sw_reloaded_v30', '1');
           location.reload();
         }
       });

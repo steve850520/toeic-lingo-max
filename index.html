@@ -98,9 +98,9 @@
       <div class="modal-body stack-md" style="text-align:center;padding:24px 20px">
         <div class="brand-logo" style="width:62px;height:62px;border-radius:20px;font-size:30px;margin:0 auto">🎓</div>
         <div class="stack-xs">
-          <div><span class="pill pill-max">TOEIC Lingo MAX · 9,043 題免費全真題庫</span></div>
-          <h2 class="t-xl fw-black" style="margin:4px 0 0">先測測你的多益落點！</h2>
-          <p class="t-sm c-muted" style="margin:0">整合開源 Part 1–7 全真題庫（含實景照片、男女雙聲道對話、閱讀證據句）與 5,000 動態題，支援 iPhone 主畫面離線使用。</p>
+          <div><span class="pill pill-max">TOEIC Lingo MAX · 11,045 題多鄰國式漸進題庫</span></div>
+          <h2 class="t-xl fw-black" style="margin:4px 0 0">先測測你的多益起步點！</h2>
+          <p class="t-sm c-muted" style="margin:0">依你的程度從 300 破冰一路漸進到 990 滿分，內建真人雙聲道 MP3、單字配對、字塊拼句與 100% 整句中文翻譯。</p>
         </div>
         <div class="stack-sm">
           <button id="start-placement-btn" class="btn btn-3d btn-green btn-full" type="button">開始 12 題精準多益定級</button>
@@ -214,6 +214,20 @@
           <button id="lesson-action-btn" disabled class="btn btn-3d btn-slate" style="min-width:148px" type="button">檢查答案</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Duolingo Node Popover Modal -->
+  <div id="node-popover-modal" data-close-backdrop="1" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:410px">
+      <div id="np-header" class="modal-header" style="color:#fff">
+        <div>
+          <div id="np-sub" class="t-xs fw-black" style="opacity:.92"></div>
+          <h3 id="np-title" class="t-lg fw-black" style="margin:2px 0 0"></h3>
+        </div>
+        <button id="close-np-btn" class="icon-btn" style="color:#fff;background:rgba(255,255,255,.2)" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="np-body" class="modal-body stack-md"></div>
     </div>
   </div>
 

@@ -187,8 +187,9 @@ a:hover { text-decoration: underline; }
   font-size: 11px; font-weight: 800; line-height: 1.4;
   white-space: nowrap;
 }
-.pill-max { background: linear-gradient(135deg, #1e1b4b, #4338ca, #0ea5e9); color: #fff; font-size: 9px; display: none; }
-@media (min-width: 460px) { .pill-max { display: inline-flex; } }
+.pill-max { background: linear-gradient(135deg, #1e1b4b, #4338ca, #0ea5e9); color: #fff; font-size: 10px; }
+.header-bar .pill-max { font-size: 9px; display: none; }
+@media (min-width: 460px) { .header-bar .pill-max { display: inline-flex; } }
 .pill-score { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-border); padding: 2px 8px; }
 .pill-sky { background: var(--sky-soft); color: var(--sky-text); border: 1px solid var(--sky-border); }
 .pill-amber { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-border); }
@@ -278,8 +279,8 @@ a:hover { text-decoration: underline; }
   font-weight: 800; font-size: 14px; line-height: 1.25;
   transition: transform .08s, box-shadow .08s, filter .15s, background .15s;
 }
-.btn-sm { min-height: 36px; padding: 7px 12px; font-size: 12px; border-radius: var(--radius-sm); }
-.btn-xs { min-height: 30px; padding: 4px 10px; font-size: 11px; border-radius: 10px; }
+.btn-sm { min-height: 36px; padding: 7px 12px; font-size: 12px; border-radius: var(--radius-sm); white-space: nowrap; flex-shrink: 0; }
+.btn-xs { min-height: 30px; padding: 4px 10px; font-size: 11px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
 .btn-full { width: 100%; }
 .btn-3d {
   border-bottom: 4px solid rgba(0, 0, 0, 0.22);
@@ -531,15 +532,15 @@ a:hover { text-decoration: underline; }
 .speaker-m { background: #dbeafe; color: #1d4ed8; }
 .speaker-w { background: #fce7f3; color: #be185d; }
 
-/* Answer Options */
+/* Answer Options (with Per-Option Chinese Translation!) */
 .option-btn {
-  width: 100%; min-height: 52px;
+  width: 100%; min-height: 54px;
   text-align: left; padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--surface); color: var(--text);
   border: 2px solid var(--border); border-bottom-width: 4px;
   font-weight: 700; font-size: 14px;
-  display: flex; align-items: center; gap: 11px;
+  display: flex; align-items: flex-start; gap: 11px;
   transition: transform .08s, border-color .12s, background .12s;
 }
 .option-btn:active:not(:disabled) { transform: translateY(2px); }
@@ -550,8 +551,120 @@ a:hover { text-decoration: underline; }
   width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
   border: 2px solid currentColor; opacity: 0.85;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 900;
+  font-size: 12px; font-weight: 900; margin-top: 1px;
 }
+.opt-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.opt-zh {
+  font-size: 12px; font-weight: 700; line-height: 1.4;
+  color: var(--text-2); padding-top: 3px;
+  border-top: 1px dashed var(--border);
+}
+.option-btn.is-correct .opt-zh { color: var(--green-text); border-top-color: var(--green-border); }
+.option-btn.is-wrong .opt-zh { color: var(--rose-text); border-top-color: var(--rose-border); }
+
+/* Full-Sentence Translation Card */
+.full-tr-card {
+  background: var(--green-soft);
+  border: 1.5px solid var(--green-border);
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.full-tr-en { font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.5; }
+.full-tr-zh { font-size: 14px; font-weight: 800; color: var(--green-text); line-height: 1.5; }
+.ans-highlight {
+  background: rgba(88, 204, 2, 0.22);
+  color: var(--green-text);
+  padding: 1px 6px; border-radius: 6px;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* Duolingo Path Active Pulse, Floating Start Bubble & Crown Stars */
+.node-active-ring {
+  position: relative;
+}
+.node-active-ring::before {
+  content: '';
+  position: absolute; inset: -8px; border-radius: 50%;
+  border: 3.5px solid var(--sky);
+  animation: pulseRing 1.8s infinite ease-out;
+  pointer-events: none;
+}
+@keyframes pulseRing {
+  0% { transform: scale(0.94); opacity: 0.9; }
+  70% { transform: scale(1.12); opacity: 0.15; }
+  100% { transform: scale(1.16); opacity: 0; }
+}
+.duo-callout {
+  position: absolute; top: -36px; left: 50%; transform: translateX(-50%);
+  background: var(--surface); color: var(--sky);
+  border: 2px solid var(--sky); border-radius: 12px;
+  padding: 3px 10px; font-size: 11px; font-weight: 900;
+  white-space: nowrap; box-shadow: var(--shadow-sm);
+  animation: floatBob 1.5s infinite ease-in-out;
+  z-index: 5; pointer-events: none;
+}
+@keyframes floatBob {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-4px); }
+}
+.crown-row {
+  display: inline-flex; gap: 2px; font-size: 12px; margin-top: 3px;
+}
+.chest-btn {
+  width: 68px; height: 68px; border-radius: 20px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 28px;
+  border: 2px solid var(--amber-border); border-bottom-width: 5px;
+  background: var(--amber-soft);
+  transition: transform .1s;
+}
+.chest-btn:active:not(:disabled) { transform: translateY(3px); }
+
+/* Duolingo Match Madness (2-Column Pair Matching) */
+.match-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.match-tile {
+  min-height: 54px; padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text);
+  border: 2px solid var(--border); border-bottom-width: 4px;
+  font-size: 13px; font-weight: 800; text-align: center;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .14s;
+}
+.match-tile.selected { background: var(--sky-soft); border-color: var(--sky); color: var(--sky-text); transform: translateY(-1px); }
+.match-tile.matched { background: var(--green-soft); border-color: var(--green-border); color: var(--green-text); opacity: 0.45; pointer-events: none; transform: scale(0.97); }
+.match-tile.wrong-flash { background: var(--rose-soft); border-color: var(--rose); color: var(--rose-text); animation: shakeX .28s; }
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* Duolingo Word-Bank Sentence Builder */
+.wb-answer-zone {
+  min-height: 64px; padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 2px dashed var(--border-strong);
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.wb-bank-zone {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 8px 0;
+}
+.wb-tile {
+  min-height: 40px; padding: 7px 13px;
+  border-radius: 12px;
+  background: var(--surface); color: var(--text);
+  border: 2px solid var(--border); border-bottom-width: 4px;
+  font-size: 14px; font-weight: 800;
+  transition: transform .08s, opacity .12s;
+}
+.wb-tile:active:not(:disabled) { transform: translateY(2px); }
+.wb-tile.used { opacity: 0.25; pointer-events: none; background: var(--surface-3); }
+.wb-tile.in-answer { background: var(--sky-soft); border-color: var(--sky); color: var(--sky-text); }
 
 /* Interactive Word Tokens */
 .word-token {
