@@ -2138,6 +2138,72 @@
   }
   const stopTimer = () => { if (_timerId) { clearInterval(_timerId); _timerId = null; } };
 
+  function moveQuestionAnswerTo(q, targetIdx) {
+    if (!q || !Array.isArray(q.options) || targetIdx < 0 || targetIdx >= q.options.length || q.answer === targetIdx) return q;
+    const c = { ...q };
+    const rows = c.options.map((text, i) => ({
+      text,
+      ok: i === c.answer,
+      zh: Array.isArray(c.optionZh) ? c.optionZh[i] : '',
+      note: Array.isArray(c.choiceNotes) ? c.choiceNotes[i] : null
+    }));
+    const okRow = rows.find((r) => r.ok);
+    const rest = shuffle(rows.filter((r) => !r.ok));
+    const out = [];
+    let ri = 0;
+    for (let i = 0; i < rows.length; i++) {
+      out.push(i === targetIdx ? okRow : rest[ri++]);
+    }
+    c.options = out.map((r) => r.text);
+    c.optionZh = out.map((r) => r.zh || '');
+    c.answer = targetIdx;
+    if (Array.isArray(c.choiceNotes)) c.choiceNotes = out.map((r) => r.note || '');
+    return c;
+  }
+
+  // Session-level A/B/C/D anti-streak balancer: guarantees varied answer positions across every lesson!
+  function balanceSessionAnswers(questions) {
+    if (!Array.isArray(questions) || !questions.length) return questions;
+    const list = questions.map((q) => ({ ...q }));
+    const counts = [0, 0, 0, 0];
+    let prev1 = -1, prev2 = -1;
+
+    // First reorder adjacent standalone fixed-MP3 Part 2 items if 2+ share the same answer letter
+    for (let i = 1; i < list.length; i++) {
+      const cur = list[i], prv = list[i - 1];
+      if (cur.audioFile && cur.part === '2' && prv.audioFile && prv.part === '2' && cur.answer === prv.answer) {
+        const swapIdx = list.findIndex((cand, j) => j > i && cand.audioFile && cand.part === '2' && cand.answer !== prv.answer);
+        if (swapIdx !== -1) [list[i], list[swapIdx]] = [list[swapIdx], list[i]];
+      }
+    }
+
+    for (let i = 0; i < list.length; i++) {
+      const q = list[i];
+      if (!Array.isArray(q.options) || q.options.length < 2) continue;
+      const isFixedMp3 = Boolean(q.audioFile && (q.part === '1' || q.part === '2'));
+      if (!isFixedMp3) {
+        const n = q.options.length;
+        const candidates = [];
+        for (let k = 0; k < n; k++) {
+          // Avoid repeating the previous answer letter when possible, and strongly forbid 3-in-a-row
+          if (k === prev1 && k === prev2) continue;
+          candidates.push(k);
+        }
+        // Pick among the least-used letters so A/B/C/D stay evenly balanced across the session
+        candidates.sort((a, b) => (counts[a] - counts[b]) + (a === prev1 ? 0.6 : 0) - (b === prev1 ? 0.6 : 0) + (Math.random() - 0.5) * 0.4);
+        const chosen = candidates[0] ?? q.answer;
+        list[i] = moveQuestionAnswerTo(q, chosen);
+      }
+      const finalAns = list[i].answer;
+      if (Number.isInteger(finalAns) && finalAns >= 0 && finalAns < 4) {
+        counts[finalAns]++;
+        prev2 = prev1;
+        prev1 = finalAns;
+      }
+    }
+    return list;
+  }
+
   function launch(cfg) {
     if (!cfg.questions || !cfg.questions.length) return toast('此篩選條件目前無題目');
     if (!state.isMaxMember && state.hearts <= 0 && !['placement', 'jump_exam', 'mock'].includes(cfg.mode)) {
@@ -2145,9 +2211,11 @@
       return;
     }
     stopAllAudio();
+    const balancedQs = balanceSessionAnswers(cfg.questions);
     session = {
       ...cfg,
-      initialTotal: cfg.questions.length,
+      questions: balancedQs,
+      initialTotal: balancedQs.length,
       retryQueue: [],
       inRetryPhase: false,
       easierPool: cfg.easierPool || [],
@@ -2253,7 +2321,11 @@
 
   function startRoleplay(idx) {
     stopAllAudio();
-    const rp = ROLEPLAY[idx];
+    const baseRp = ROLEPLAY[idx];
+    const rp = {
+      ...baseRp,
+      turns: baseRp.turns.map((t) => ({ ...t, ch: shuffle(t.ch) }))
+    };
     session = { mode: 'roleplay', rp, title: `AI 對話：${rp.title}`, tIdx: 0, sel: null, checked: false, score: 0, finished: false, replay: () => startRoleplay(idx) };
     stopTimer();
     $('lesson-timer-badge').classList.add('hidden');
@@ -3272,9 +3344,9 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v30')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v301')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v30', '1');
+          sessionStorage.setItem('sw_reloaded_v301', '1');
           location.reload();
         }
       });
