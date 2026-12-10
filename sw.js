@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toeic-lingo-max-ios-v3.0.1';
+const CACHE_NAME = 'toeic-lingo-max-ios-v3.0.2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -97,22 +97,6 @@ self.addEventListener('fetch', (event) => {
       })
     );
     return;
-  }
-
-  // Cache-first for Free Dictionary API & pronunciation MP3s
-  if (url.hostname === 'api.dictionaryapi.dev' || url.hostname.endsWith('.dictionaryapi.dev')) {
-    event.respondWith(
-      caches.match(req).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-          }
-          return res;
-        }).catch(() => new Response('', { status: 504 }));
-      })
-    );
   }
 });
 

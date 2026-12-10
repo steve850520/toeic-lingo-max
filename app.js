@@ -490,13 +490,15 @@
 
   /* -------------------- Studio Neural MP3 Player + Clean Fallback Speech -------------------- */
   const player = $('toeic-audio');
+  const vocabPlayer = $('vocab-audio');
   let playerStopAt = null;
   let playerSrcPath = '';
   let playerActiveCues = null;
   let voicesCache = [];
   let _speechSeq = 0;
   let _lastVoiceStatus = '真人神經網路錄音就緒';
-  const _dictAudioCache = new Map();
+  const _oxfordMissSet = new Set(); // Remembers inflected words not in Oxford headword files so 2nd tap goes straight to Neural MP3!
+  const _preloadAudioPool = new Map();
   window._activeUtterance = null;
   window._dictAudio = null;
 
@@ -626,6 +628,9 @@
 
   function stopFallbackSpeech() {
     _speechSeq++;
+    if (vocabPlayer && !vocabPlayer.paused) {
+      try { vocabPlayer.pause(); vocabPlayer.currentTime = 0; } catch {}
+    }
     if (window._dictAudio) {
       try { window._dictAudio.pause(); window._dictAudio.currentTime = 0; } catch {}
       window._dictAudio = null;
@@ -689,14 +694,185 @@
     return `主音訊：${mp3Cnt} 題真人神經網路 MP3 · 備援語音：${av ? av.name : '系統預設'} · ${_lastVoiceStatus}`;
   }
 
-  function speakFallback(text, rate = 0.96, overrideAccent = null) {
-    if (!('speechSynthesis' in window) || !text) return;
+  function oxfordWordUrl(clean) {
+    const suffix = state.accent === 'en-GB' ? 'gb' : 'us';
+    return `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${encodeURIComponent(clean)}--_${suffix}_1.mp3`;
+  }
+
+  function googleNeuralTtsUrl(text, overrideAccent = null) {
+    const accent = resolveAccent(overrideAccent);
+    const tl = accent === 'en-GB' ? 'en-gb' : accent === 'en-AU' ? 'en-au' : 'en-us';
+    return `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${tl}&q=${encodeURIComponent(text.slice(0, 190))}`;
+  }
+
+  // Pre-warm word audio in background when Word-Match or Flashcards appear for 0ms instant tap!
+  function preloadWordsAudio(words = []) {
+    if (!navigator.onLine) return;
+    for (const raw of words) {
+      const clean = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (!clean || _preloadAudioPool.has(clean)) continue;
+      const url = _oxfordMissSet.has(clean) ? googleNeuralTtsUrl(clean) : oxfordWordUrl(clean);
+      const a = new Audio();
+      a.preload = 'auto';
+      a.onerror = () => {
+        _oxfordMissSet.add(clean);
+        a.onerror = null;
+        a.src = googleNeuralTtsUrl(clean);
+      };
+      a.src = url;
+      _preloadAudioPool.set(clean, true);
+      if (_preloadAudioPool.size > 80) {
+        const firstKey = _preloadAudioPool.keys().next().value;
+        _preloadAudioPool.delete(firstKey);
+      }
+    }
+  }
+
+  // Pre-warm full-sentence neural audio (e.g. Word-Bank hint & Roleplay) for 0ms instant playback!
+  function preloadSentenceAudio(text, overrideAccent = null) {
+    if (!navigator.onLine || !text) return;
+    const clean = String(text).replace(/\b(?:M[12]?|W[12]?|Man|Woman)\s*:\s*/gi, '').replace(/\s+/g, ' ').trim();
+    if (!clean || clean.length > 185) return;
+    const key = `sent:${resolveAccent(overrideAccent)}:${clean}`;
+    if (_preloadAudioPool.has(key)) return;
+    const a = new Audio();
+    a.preload = 'auto';
+    a.src = googleNeuralTtsUrl(clean, overrideAccent);
+    _preloadAudioPool.set(key, true);
+    if (_preloadAudioPool.size > 80) {
+      const firstKey = _preloadAudioPool.keys().next().value;
+      _preloadAudioPool.delete(firstKey);
+    }
+  }
+
+  function applyVocabPlayerRate(targetRate) {
+    if (!vocabPlayer) return;
+    vocabPlayer.defaultPlaybackRate = targetRate;
+    vocabPlayer.playbackRate = targetRate;
+    if ('preservesPitch' in vocabPlayer) vocabPlayer.preservesPitch = true;
+    if ('webkitPreservesPitch' in vocabPlayer) vocabPlayer.webkitPreservesPitch = true;
+  }
+
+  // Synchronous, zero-delay Oxford Human Studio MP3 -> Google Neural MP3 -> Offline Speech fallback!
+  // Default rate 1.08x makes isolated words crisp, energetic, and natural (never sluggish or robotic!)
+  function speakWord(word, rate = 1.08, onSource = null) {
+    const clean = String(word || '').toLowerCase().replace(/[^a-z-]/g, '');
+    if (!clean) return;
     stopAllAudio();
+    const mySeq = _speechSeq;
+    const targetRate = Math.max(0.75, Math.min(1.25, rate));
+
+    if (!navigator.onLine || !vocabPlayer) {
+      if (onSource) onSource('離線自然系統語音');
+      speakSystemOnly(clean, targetRate);
+      return;
+    }
+
+    const playNeuralUrl = (url, label, fallbackUrl = null) => {
+      vocabPlayer.onloadedmetadata = () => {
+        if (mySeq === _speechSeq) applyVocabPlayerRate(targetRate);
+      };
+      vocabPlayer.onplaying = () => {
+        if (mySeq !== _speechSeq) { try { vocabPlayer.pause(); } catch {} return; }
+        applyVocabPlayerRate(targetRate);
+        _lastVoiceStatus = label;
+        if (onSource) onSource(label);
+      };
+      vocabPlayer.onerror = () => {
+        if (mySeq !== _speechSeq) return;
+        if (fallbackUrl) {
+          _oxfordMissSet.add(clean);
+          playNeuralUrl(fallbackUrl, '🎙️ Google 自然真人語音', null);
+        } else {
+          if (onSource) onSource('系統自然語音');
+          speakSystemOnly(clean, targetRate);
+        }
+      };
+      vocabPlayer.src = url;
+      applyVocabPlayerRate(targetRate);
+      const p = vocabPlayer.play();
+      if (p && p.catch) {
+        p.catch(() => {
+          if (mySeq !== _speechSeq) return;
+          if (fallbackUrl) {
+            _oxfordMissSet.add(clean);
+            playNeuralUrl(fallbackUrl, '🎙️ Google 自然真人語音', null);
+          } else {
+            speakSystemOnly(clean, targetRate);
+          }
+        });
+      }
+    };
+
+    const gUrl = googleNeuralTtsUrl(clean);
+    if (_oxfordMissSet.has(clean) || clean.includes('-')) {
+      playNeuralUrl(gUrl, '🎙️ Google 自然真人語音', null);
+    } else {
+      playNeuralUrl(oxfordWordUrl(clean), '🎙️ Oxford 牛津真人錄音', gUrl);
+    }
+  }
+
+  // Natural Human Cloud TTS for full sentences (Word-Bank, Full-Sentence Read-Aloud, Roleplay, Dynamic 5,000)
+  function speakFallback(text, rate = 1.06, overrideAccent = null) {
+    if (!text) return;
+    stopAllAudio();
+    const mySeq = _speechSeq;
+    const clean = String(text).replace(/\b(?:M[12]?|W[12]?|Man|Woman)\s*:\s*/gi, '').replace(/\s+/g, ' ').trim();
+    const targetRate = Math.max(0.75, Math.min(1.25, rate));
+
+    if (navigator.onLine && vocabPlayer) {
+      const chunks = clean.length <= 185 ? [clean] : (clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean]).map((s) => s.trim()).filter(Boolean);
+      let cIdx = 0;
+      const wave = $('audio-wave');
+      const st = $('audio-status-text');
+
+      const playChunk = () => {
+        if (mySeq !== _speechSeq) return;
+        if (cIdx >= chunks.length) {
+          if (wave) wave.classList.remove('playing');
+          if (st) st.textContent = '播放完畢';
+          return;
+        }
+        const part = chunks[cIdx++];
+        vocabPlayer.onloadedmetadata = () => {
+          if (mySeq === _speechSeq) applyVocabPlayerRate(targetRate);
+        };
+        vocabPlayer.onplaying = () => {
+          if (mySeq !== _speechSeq) { try { vocabPlayer.pause(); } catch {} return; }
+          applyVocabPlayerRate(targetRate);
+          _lastVoiceStatus = '🎙️ 自然真人語音';
+          if (wave) wave.classList.add('playing');
+          if (st) st.textContent = `🎙️ 真人語音播放中 (${targetRate.toFixed(2)}x)`;
+        };
+        vocabPlayer.onended = () => {
+          if (mySeq !== _speechSeq) return;
+          if (cIdx < chunks.length) playChunk();
+          else {
+            if (wave) wave.classList.remove('playing');
+            if (st) st.textContent = '播放完畢';
+          }
+        };
+        vocabPlayer.onerror = () => {
+          if (mySeq === _speechSeq) speakSystemOnly(clean, targetRate, overrideAccent);
+        };
+        vocabPlayer.src = googleNeuralTtsUrl(part, overrideAccent);
+        applyVocabPlayerRate(targetRate);
+        const p = vocabPlayer.play();
+        if (p && p.catch) p.catch(() => { if (mySeq === _speechSeq) speakSystemOnly(clean, targetRate, overrideAccent); });
+      };
+      playChunk();
+      return;
+    }
+
+    speakSystemOnly(clean, targetRate, overrideAccent);
+  }
+
+  function speakSystemOnly(clean, rate = 1.04, overrideAccent = null) {
+    if (!('speechSynthesis' in window) || !clean) return;
     const mySeq = _speechSeq;
     const ss = window.speechSynthesis;
     const accent = resolveAccent(overrideAccent);
     const voice = pickNaturalVoice(accent);
-    const clean = String(text).replace(/\b(?:M[12]?|W[12]?|Man|Woman)\s*:\s*/gi, '').trim();
     const parts = clean.length <= 170 ? [clean] : (clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean]).map((s) => s.trim()).filter(Boolean);
     if (ss.paused) { try { ss.resume(); } catch {} }
 
@@ -713,19 +889,19 @@
       }
       const u = new SpeechSynthesisUtterance(parts[idx++]);
       if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = accent; }
-      u.rate = Math.max(0.7, Math.min(1.15, rate));
+      u.rate = Math.max(0.75, Math.min(1.18, rate));
       u.pitch = 1.0;
       u.volume = 1.0;
       u.onstart = () => {
         if (mySeq !== _speechSeq) return;
-        _lastVoiceStatus = `系統語音 (${voice ? voice.name : accent})`;
+        _lastVoiceStatus = `離線語音 (${voice ? voice.name : accent})`;
         if (wave) wave.classList.add('playing');
         if (st) st.textContent = `🔊 播放中 (${u.rate.toFixed(2)}x)`;
       };
       u.onend = () => {
         if (mySeq !== _speechSeq) return;
         window._activeUtterance = null;
-        if (idx < parts.length) setTimeout(next, 120);
+        if (idx < parts.length) setTimeout(next, 90);
         else {
           if (wave) wave.classList.remove('playing');
           if (st) st.textContent = '播放完畢';
@@ -733,86 +909,11 @@
       };
       u.onerror = () => {
         if (wave) wave.classList.remove('playing');
-        if (st) st.textContent = '若無聲請確認未靜音';
       };
       window._activeUtterance = u;
       ss.speak(u);
     }
     next();
-  }
-
-  async function speakWord(word, rate = 0.98, onSource = null) {
-    const clean = String(word || '').toLowerCase().replace(/[^a-z-]/g, '');
-    if (!clean) return;
-    stopAllAudio();
-    const mySeq = _speechSeq;
-
-    if (!navigator.onLine || rate < 0.8) {
-      if (onSource) onSource('離線自然系統語音');
-      speakFallback(clean, rate);
-      return;
-    }
-    if (_dictAudioCache.has(clean)) {
-      const url = _dictAudioCache.get(clean);
-      if (url) { playDictAudio(url, rate, mySeq, clean, onSource); return; }
-      if (onSource) onSource('系統自然語音');
-      speakFallback(clean, rate);
-      return;
-    }
-    if (IS_IOS) {
-      if (onSource) onSource('系統自然語音（背景快取真人錄音）');
-      speakFallback(clean, rate);
-      fetchDictAudioUrl(clean).catch(() => {});
-      return;
-    }
-    try {
-      const url = await fetchDictAudioUrl(clean);
-      if (mySeq !== _speechSeq) return;
-      if (url) playDictAudio(url, rate, mySeq, clean, onSource);
-      else { if (onSource) onSource('系統自然語音'); speakFallback(clean, rate); }
-    } catch {
-      if (mySeq === _speechSeq) { if (onSource) onSource('離線系統語音'); speakFallback(clean, rate); }
-    }
-  }
-
-  async function fetchDictAudioUrl(word) {
-    if (_dictAudioCache.has(word)) return _dictAudioCache.get(word);
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 1600);
-    try {
-      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, { signal: controller.signal });
-      clearTimeout(t);
-      if (!res.ok) { _dictAudioCache.set(word, null); return null; }
-      const data = await res.json();
-      const phonetics = (Array.isArray(data) ? data : []).flatMap((e) => e.phonetics || []);
-      const prefSuffix = state.accent === 'en-GB' ? '-uk.mp3' : state.accent === 'en-AU' ? '-au.mp3' : '-us.mp3';
-      const pick = phonetics.find((p) => p.audio && p.audio.includes(prefSuffix)) || phonetics.find((p) => p.audio && /^https?:/.test(p.audio));
-      const url = pick ? pick.audio : null;
-      _dictAudioCache.set(word, url);
-      return url;
-    } catch {
-      clearTimeout(t);
-      return null;
-    }
-  }
-
-  function playDictAudio(url, rate, mySeq, fallbackWord, onSource) {
-    const a = new Audio(url);
-    a.setAttribute('playsinline', '');
-    a.playbackRate = Math.max(0.7, Math.min(1.2, rate));
-    if ('preservesPitch' in a) a.preservesPitch = true;
-    if ('webkitPreservesPitch' in a) a.webkitPreservesPitch = true;
-    window._dictAudio = a;
-    a.onplaying = () => {
-      if (mySeq !== _speechSeq) { try { a.pause(); } catch {} return; }
-      _lastVoiceStatus = '真人辭典錄音';
-      if (onSource) onSource('🎙️ 真人辭典錄音（已離線快取）');
-    };
-    a.onerror = () => {
-      if (mySeq === _speechSeq) { if (onSource) onSource('系統自然語音'); speakFallback(fallbackWord, rate); }
-    };
-    const p = a.play();
-    if (p && p.catch) p.catch(() => { if (mySeq === _speechSeq) speakFallback(fallbackWord, rate); });
   }
 
   function parseDialogueTurns(text) {
@@ -1622,7 +1723,8 @@
           </button>`;
         }).join('')}
       </div>`;
-    b.querySelectorAll('.gsp').forEach((x) => (x.onclick = () => speakWord(x.dataset.sp, 0.98)));
+    preloadWordsAudio(u.guide.v.filter((k) => VOCAB[k]));
+    b.querySelectorAll('.gsp').forEach((x) => (x.onclick = () => speakWord(x.dataset.sp, 1.08)));
     showModal('guidebook-modal');
   }
 
@@ -1874,7 +1976,7 @@
     const bindVocabGridButtons = () => {
       const wrap = $('vocab-grid-wrap');
       if (!wrap) return;
-      wrap.querySelectorAll('.vs-b').forEach((b) => (b.onclick = () => speakWord(b.dataset.vs, 0.98)));
+      wrap.querySelectorAll('.vs-b').forEach((b) => (b.onclick = () => speakWord(b.dataset.vs, 1.08)));
       wrap.querySelectorAll('.vm-b').forEach((b) => (b.onclick = () => {
         const w = b.dataset.vm;
         state.masteredVocab = state.masteredVocab.includes(w) ? state.masteredVocab.filter((x) => x !== w) : [...state.masteredVocab, w];
@@ -1896,15 +1998,18 @@
         const pool = Object.entries(VOCAB).filter(([k]) => state.vocabFilter === 'mastered' ? state.masteredVocab.includes(k) : state.vocabFilter === 'unfamiliar' ? !state.masteredVocab.includes(k) : true);
         flashcardState = { list: shuffle(pool), idx: 0, flipped: false };
         renderReview();
-        if (flashcardState.list[0]) speakWord(flashcardState.list[0][0], 0.98);
+        if (flashcardState.list[0]) {
+          preloadWordsAudio(flashcardState.list.slice(0, 4).map((x) => x[0]));
+          speakWord(flashcardState.list[0][0], 1.08);
+        }
       };
     }
     if (flashcardState) {
       if ($('fc-exit')) $('fc-exit').onclick = () => { stopAllAudio(); flashcardState = null; renderReview(); };
       if ($('fc-card')) $('fc-card').onclick = () => { flashcardState.flipped = !flashcardState.flipped; renderReview(); };
       const cur = flashcardState.list[flashcardState.idx];
-      if (cur && $('fc-speak')) $('fc-speak').onclick = () => speakWord(cur[0], 0.98);
-      if (cur && $('fc-slow')) $('fc-slow').onclick = () => speakWord(cur[0], 0.72);
+      if (cur && $('fc-speak')) $('fc-speak').onclick = () => speakWord(cur[0], 1.08);
+      if (cur && $('fc-slow')) $('fc-slow').onclick = () => speakWord(cur[0], 0.80);
       if (cur && $('fc-master')) $('fc-master').onclick = () => {
         const w = cur[0];
         state.masteredVocab = state.masteredVocab.includes(w) ? state.masteredVocab.filter((x) => x !== w) : [...state.masteredVocab, w];
@@ -1913,12 +2018,13 @@
       if ($('fc-prev')) $('fc-prev').onclick = () => {
         flashcardState.idx = (flashcardState.idx - 1 + flashcardState.list.length) % flashcardState.list.length;
         flashcardState.flipped = false; renderReview();
-        speakWord(flashcardState.list[flashcardState.idx][0], 0.98);
+        speakWord(flashcardState.list[flashcardState.idx][0], 1.08);
       };
       if ($('fc-next')) $('fc-next').onclick = () => {
         flashcardState.idx = (flashcardState.idx + 1) % flashcardState.list.length;
         flashcardState.flipped = false; renderReview();
-        speakWord(flashcardState.list[flashcardState.idx][0], 0.98);
+        preloadWordsAudio(flashcardState.list.slice(flashcardState.idx, flashcardState.idx + 3).map((x) => x[0]));
+        speakWord(flashcardState.list[flashcardState.idx][0], 1.08);
       };
     }
   }
@@ -2367,13 +2473,14 @@
           </button>`).join('')}
         </div>
       </div>`;
-    $('rp1').onclick = () => speakFallback(t.p, 0.96);
-    $('rp07').onclick = () => speakFallback(t.p, 0.75);
+    preloadSentenceAudio(t.p);
+    $('rp1').onclick = () => speakFallback(t.p, 1.06);
+    $('rp07').onclick = () => speakFallback(t.p, 0.80);
     b.querySelectorAll('.ro').forEach((x) => (x.onclick = () => {
       if (session.checked) return;
       session.sel = Number(x.dataset.ro);
       b.querySelectorAll('.ro').forEach((el, i) => el.classList.toggle('selected', i === session.sel));
-      speakFallback(t.ch[session.sel][0], 0.96);
+      speakFallback(t.ch[session.sel][0], 1.06);
       const btn = $('lesson-action-btn');
       btn.disabled = false;
       btn.className = 'btn btn-3d btn-indigo';
@@ -2470,6 +2577,7 @@
   }
 
   function renderWordMatchQuestion(q) {
+    preloadWordsAudio(q.pairs.map((p) => p.word));
     const b = $('lesson-body');
     b.innerHTML = `
       <div class="stack-md pop-in">
@@ -2533,7 +2641,7 @@
       const idx = Number(btn.dataset.ml);
       if (session.matchedSet.has(idx)) return;
       session.matchLeft = idx;
-      speakWord(q.pairs[idx].word, 0.98);
+      speakWord(q.pairs[idx].word, 1.08);
       b.querySelectorAll('[data-ml]').forEach((el) => el.classList.toggle('selected', Number(el.dataset.ml) === idx));
       checkPair();
     }));
@@ -2548,6 +2656,7 @@
   }
 
   function renderWordBankQuestion(q) {
+    preloadSentenceAudio(q.fullEn);
     const b = $('lesson-body');
     const pickedWords = session.wbPickedIndices.map((ti) => q.tiles[ti]);
     b.innerHTML = `
@@ -2583,8 +2692,8 @@
           </div>` : ''}
       </div>`;
 
-    $('wb-listen-hint').onclick = () => speakFallback(q.fullEn, 0.9);
-    if ($('wb-play-full')) $('wb-play-full').onclick = () => speakFallback(q.fullEn, 0.96);
+    $('wb-listen-hint').onclick = () => speakFallback(q.fullEn, 1.06);
+    if ($('wb-play-full')) $('wb-play-full').onclick = () => speakFallback(q.fullEn, 1.06);
     b.querySelectorAll('[data-wb-add]').forEach((btn) => (btn.onclick = () => {
       if (session.checked) return;
       const ti = Number(btn.dataset.wbAdd);
@@ -2774,8 +2883,8 @@
         syncPlayerUI();
       }));
     } else {
-      if ($('fb-1x')) $('fb-1x').onclick = () => speakFallback(q.audioText, 0.96);
-      if ($('fb-75')) $('fb-75').onclick = () => speakFallback(q.audioText, 0.75);
+      if ($('fb-1x')) $('fb-1x').onclick = () => speakFallback(q.audioText, 1.05);
+      if ($('fb-75')) $('fb-75').onclick = () => speakFallback(q.audioText, 0.80);
       if ($('fb-stop')) $('fb-stop').onclick = stopAllAudio;
     }
 
@@ -2786,12 +2895,13 @@
           const cue = q.cues[cueIdx];
           if (cue) { playStudioMp3(q.audioFile, cue[0], cue[1] + 0.1, q.cues); return; }
         }
-        speakFallback(q.options[q.answer], 0.95);
+        speakFallback(q.options[q.answer], 1.05);
       };
     }
 
     if ($('speak-full-sent-btn')) {
-      $('speak-full-sent-btn').onclick = (e) => speakFallback(e.currentTarget.dataset.sent, 0.94);
+      preloadSentenceAudio($('speak-full-sent-btn').dataset.sent);
+      $('speak-full-sent-btn').onclick = (e) => speakFallback(e.currentTarget.dataset.sent, 1.06);
     }
 
     if ($('toggle-pstr-btn')) {
@@ -2809,7 +2919,7 @@
         playStudioMp3(q.audioFile, q.cues[ti][0], q.cues[ti][1] + 0.12, q.cues);
       } else {
         const turns = parseDialogueTurns(q.audioText);
-        if (turns[ti]) speakFallback(turns[ti].text, 0.95);
+        if (turns[ti]) speakFallback(turns[ti].text, 1.05);
       }
     }));
 
@@ -2959,8 +3069,8 @@
         </div>` : ''}`;
 
     const fullBtn = b.querySelector('#speak-full-sent-btn');
-    if (fullBtn) fullBtn.onclick = (e) => speakFallback(e.currentTarget.dataset.sent, 0.94);
-    b.querySelectorAll('.esw').forEach((x) => (x.onclick = () => speakWord(x.dataset.esw, 0.98)));
+    if (fullBtn) fullBtn.onclick = (e) => speakFallback(e.currentTarget.dataset.sent, 1.06);
+    b.querySelectorAll('.esw').forEach((x) => (x.onclick = () => speakWord(x.dataset.esw, 1.08)));
     b.querySelectorAll('.em').forEach((x) => (x.onclick = () => {
       const w = x.dataset.em;
       const was = state.masteredVocab.includes(w);
@@ -2992,8 +3102,8 @@
     $('wp-audio-source').textContent = '語音載入中...';
     const upd = () => { $('wp-toggle-master').textContent = state.masteredVocab.includes(e.key) ? '↩️ 取消已熟' : '✓ 標記已熟'; };
     upd();
-    $('wp-play-1x').onclick = () => speakWord(e.key, 0.98, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
-    $('wp-play-05x').onclick = () => speakWord(e.key, 0.72, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
+    $('wp-play-1x').onclick = () => speakWord(e.key, 1.08, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
+    $('wp-play-05x').onclick = () => speakWord(e.key, 0.78, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
     $('wp-toggle-master').onclick = () => {
       const was = state.masteredVocab.includes(e.key);
       state.masteredVocab = was ? state.masteredVocab.filter((k) => k !== e.key) : [...state.masteredVocab, e.key];
@@ -3002,7 +3112,7 @@
       $$(`.word-token[data-lookup="${e.key}"]`).forEach((tok) => tok.classList.toggle('unfamiliar', was));
     };
     showModal('word-popup-modal');
-    speakWord(e.key, 0.98, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
+    speakWord(e.key, 1.08, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
   }
 
   // Live Mid-Lesson Adaptive Swapper (swaps upcoming standalone question up/down based on streak!)
@@ -3344,9 +3454,9 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v301')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v302')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v301', '1');
+          sessionStorage.setItem('sw_reloaded_v302', '1');
           location.reload();
         }
       });
