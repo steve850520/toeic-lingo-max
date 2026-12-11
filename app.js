@@ -365,8 +365,8 @@
       state.seenQuestions = state.seenQuestions.filter((x) => x !== id);
     }
     state.seenQuestions.push(id);
-    if (state.seenQuestions.length > 7500) {
-      state.seenQuestions = state.seenQuestions.slice(-7500);
+    if (state.seenQuestions.length > 16000) {
+      state.seenQuestions = state.seenQuestions.slice(-16000);
     }
     rebuildSeenMaps();
   }
@@ -2693,22 +2693,22 @@
     } else {
       body = `
         <div class="card stack-sm">
-          <h2 class="t-md fw-black" style="margin:0">✅ 全站 11,045 題開源題庫與真人語音架構</h2>
+          <h2 class="t-md fw-black" style="margin:0">✅ 全站 ${totalBankCount().toLocaleString()} 題（真題庫 ${BANK.length.toLocaleString()} 題）與真人語音架構</h2>
           <div class="box-green t-xs">
             <b>1. TOEIC Question Ocean（MIT License）＋ 分級原創擴充題組</b><br />
-            涵蓋 Part 1–7 破冰入門（300分）至金色滿分（990分）實戰模擬題、25 張實景照片、閱讀黃底證據句定位，且 <b>100% 每題與每個選項皆附完整繁體中文翻譯</b>。
+            涵蓋 Part 1–7 破冰入門（300分）至金色滿分（990分）實戰模擬題（Part 2 共 520 題、Part 3/4 共 546 題、Part 6/7 共 1,306 題）、25 張實景照片、閱讀黃底證據句定位，且 <b>100% 每題與每個選項皆附完整繁體中文翻譯</b>。
           </div>
           <div class="box-indigo t-xs">
             <b>2. 繁中多益字彙雙語例句庫 kknono668/toeic-vocab-tw（CC BY-SA 4.0）</b><br />
-            擴充 <b>4,400 題</b>分級商務實句填空與同字根四選一詞性變化題，以及 <b>4,200 字</b>核心多益單字庫。
+            擴充逾 <b>8,100 題</b>分級商務實句填空與同字根四選一詞性變化題，以及 <b>${Object.keys(VOCAB).length.toLocaleString()} 字</b>核心多益單字庫。
           </div>
           <div class="box-sky t-xs">
-            <b>3. 318 段高音質神經網路真人錄音 MP3（涵蓋 467 題聽力）</b><br />
-            美/英/澳/加四國口音＋Part 3 真實男女雙聲道實境錄音，支援進度條拖拉、單句點擊重播、倍速不變調與離線快取。
+            <b>3. 318 段高音質神經網路真人錄音 MP3 ＋ 雲端自然神經網路語音</b><br />
+            美/英/澳/加四國口音＋Part 3 真實男女雙聲道實境錄音，支援一鍵重播、單句點擊重播、倍速不變調與離線快取。
           </div>
           <div class="box-amber t-xs">
-            <b>4. 多鄰國式漸進適應引擎 ＋ 5,000 動態題庫</b><br />
-            全站合計 <b>${totalBankCount().toLocaleString()} 題</b>，搭配 LRU 零重複記憶佇列、單字配對、字塊拼句、動態升降階與錯題當場重練機制。
+            <b>4. 多鄰國式螺旋記憶引擎 ＋ 5,000 動態題庫</b><br />
+            真題庫 <b>${BANK.length.toLocaleString()} 題</b> ＋ 動態題庫 <b>5,000 題</b>（合計 <b>${totalBankCount().toLocaleString()} 題</b>），搭配課前關鍵字預習呼應、勾選看不懂生字自動出新題加強與 LRU 零重複記憶佇列。
           </div>
         </div>`;
     }
@@ -3583,8 +3583,8 @@
     else playerSrcPath = '';
 
     const forceLegendaryBlind = session.mode === 'legendary';
-    const isBlindP1 = q.part === '1' && (state.blindPart1 || forceLegendaryBlind) && !session.checked && !session.revealBlind;
-    const isBlindP2 = q.part === '2' && (state.blindPart2 || forceLegendaryBlind) && !session.checked && !session.revealBlind;
+    const isBlindP1 = hasStudioMp3 && q.part === '1' && (state.blindPart1 || forceLegendaryBlind) && !session.checked && !session.revealBlind;
+    const isBlindP2 = hasStudioMp3 && q.part === '2' && (state.blindPart2 || forceLegendaryBlind) && !session.checked && !session.revealBlind;
     const isBlind = isBlindP1 || isBlindP2;
     const isDialogue = parseDialogueTurns(q.audioText).length >= 2;
     const prevSameGroup = session.qIndex > 0 && q.groupId && session.questions[session.qIndex - 1]?.groupId === q.groupId;
@@ -3689,13 +3689,14 @@
               <div class="audio-status">
                 <div class="row">
                   <div id="audio-wave" class="wave-bars"><span></span><span></span><span></span><span></span></div>
-                  <span id="audio-status-text">點擊播放動態題庫語音</span>
+                  <span id="audio-status-text">🎙️ 真人自然語音就緒（點擊播放）</span>
                 </div>
                 <button id="fb-stop" class="btn btn-xs btn-outline" type="button">⏹ 停止</button>
               </div>
               <div class="row-wrap">
-                <button id="fb-1x" class="btn btn-3d btn-sky btn-sm" type="button">🔊 1.0x 播放</button>
-                <button id="fb-75" class="btn btn-3d btn-amber-soft btn-sm" type="button">🐢 0.75x 慢速</button>
+                <button id="fb-1x" class="btn btn-3d btn-sky btn-sm" type="button">🔊 正常語速播放</button>
+                <button id="fb-replay" class="btn btn-3d btn-indigo btn-sm" type="button">🔁 重播</button>
+                <button id="fb-75" class="btn btn-3d btn-amber-soft btn-sm" type="button">🐢 0.8x 慢速</button>
               </div>`}
 
             ${!session.checked && Array.isArray(q._warmupRefs) && q._warmupRefs.length ? `
@@ -3782,6 +3783,7 @@
       }));
     } else {
       if ($('fb-1x')) $('fb-1x').onclick = () => speakFallback(q.audioText, 1.05);
+      if ($('fb-replay')) $('fb-replay').onclick = () => speakFallback(q.audioText, 1.05);
       if ($('fb-75')) $('fb-75').onclick = () => speakFallback(q.audioText, 0.80);
       if ($('fb-stop')) $('fb-stop').onclick = stopAllAudio;
     }
@@ -4441,32 +4443,34 @@
       showModal('placement-intro-modal');
     }
 
-    // Stage 2: Silently merge extended 3,050-question Part 5 pack right after initial render!
+    // Stage 2 & Stage 3: Silently merge extended packs (bank-ext.json + bank-ext2.json -> 10,526 real items!) right after initial render!
     setTimeout(async () => {
-      try {
-        const extRes = await fetch('./data/bank-ext.json');
-        if (extRes.ok) {
-          const ext = await extRes.json();
-          if (Array.isArray(ext) && ext.length) {
-            for (const q of ext) {
-              if (!BANK_BY_ID.has(q.id)) {
-                BANK.push(q);
-                BANK_BY_ID.set(q.id, q);
+      for (const packUrl of ['./data/bank-ext.json', './data/bank-ext2.json']) {
+        try {
+          const extRes = await fetch(packUrl);
+          if (extRes.ok) {
+            const ext = await extRes.json();
+            if (Array.isArray(ext) && ext.length) {
+              for (const q of ext) {
+                if (!BANK_BY_ID.has(q.id)) {
+                  BANK.push(q);
+                  BANK_BY_ID.set(q.id, q);
+                }
               }
+              extLoaded = true;
+              if (!session) renderTab();
             }
-            extLoaded = true;
-            if (!session) renderTab();
           }
-        }
-      } catch {}
-    }, 120);
+        } catch {}
+      }
+    }, 100);
 
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v320')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v330')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v320', '1');
+          sessionStorage.setItem('sw_reloaded_v330', '1');
           location.reload();
         }
       });
