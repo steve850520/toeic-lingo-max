@@ -496,16 +496,40 @@
   let playerActiveCues = null;
   let voicesCache = [];
   let _speechSeq = 0;
+  let _studioPlaySeq = 0;
   let _lastVoiceStatus = '真人神經網路錄音就緒';
   const _oxfordMissSet = new Set(); // Remembers inflected words not in Oxford headword files so 2nd tap goes straight to Neural MP3!
   const _preloadAudioPool = new Map();
+  const _mp3BlobUrls = new Map();
+  const _mp3BlobInflight = new Set();
   window._activeUtterance = null;
   window._dictAudio = null;
+
+  function warmMp3Blob(target) {
+    if (!target || _mp3BlobUrls.has(target) || _mp3BlobInflight.has(target)) return;
+    _mp3BlobInflight.add(target);
+    fetch(target)
+      .then((r) => (r && r.ok ? r.blob() : null))
+      .then((blob) => {
+        if (!blob || !blob.size) return;
+        const objUrl = URL.createObjectURL(blob);
+        _mp3BlobUrls.set(target, objUrl);
+        if (_mp3BlobUrls.size > 40) {
+          const oldestKey = _mp3BlobUrls.keys().next().value;
+          const oldUrl = _mp3BlobUrls.get(oldestKey);
+          _mp3BlobUrls.delete(oldestKey);
+          if (oldUrl) { try { URL.revokeObjectURL(oldUrl); } catch {} }
+        }
+      })
+      .catch(() => {})
+      .finally(() => _mp3BlobInflight.delete(target));
+  }
 
   function applyPlayerRate(rate) {
     const r = Math.max(0.65, Math.min(1.25, Number(rate) || 1.0));
     state.audioRate = r;
     if (player) {
+      player.defaultPlaybackRate = r;
       player.playbackRate = r;
       if ('preservesPitch' in player) player.preservesPitch = true;
       if ('webkitPreservesPitch' in player) player.webkitPreservesPitch = true;
@@ -559,8 +583,13 @@
     player.addEventListener('ended', () => { playerStopAt = null; syncPlayerUI(); });
     player.addEventListener('error', () => {
       playerStopAt = null;
-      const q = session?.questions?.[session.qIndex];
-      if (q && q.audioText) speakFallback(q.audioText, state.audioRate);
+      const blobUrl = playerSrcPath ? _mp3BlobUrls.get(playerSrcPath) : null;
+      if (blobUrl && player.src !== blobUrl) {
+        player.src = blobUrl;
+        player.load();
+        return;
+      }
+      syncPlayerUI();
     });
   }
 
@@ -569,10 +598,12 @@
     playerActiveCues = cues;
     if (!player || !audioFile) { playerSrcPath = ''; return; }
     const target = `./${audioFile}`;
-    if (playerSrcPath !== target) {
+    warmMp3Blob(target);
+    if (playerSrcPath !== target || player.error) {
       playerSrcPath = target;
       player.pause();
-      player.src = target;
+      player.setAttribute('data-track', target);
+      player.src = _mp3BlobUrls.get(target) || target;
       player.load();
     }
     applyPlayerRate(state.audioRate);
@@ -581,34 +612,75 @@
   function playStudioMp3(audioFile, startSec = null, stopSec = null, cues = null) {
     stopFallbackSpeech();
     if (!player || !audioFile) return false;
+    const mySeq = ++_studioPlaySeq;
     const target = `./${audioFile}`;
-    const sameTrack = playerSrcPath === target;
+    warmMp3Blob(target);
+    const blobUrl = _mp3BlobUrls.get(target);
+    const sameTrack = playerSrcPath === target && player.getAttribute('data-track') === target;
+    const needsReload = !sameTrack || Boolean(player.error) || player.readyState === 0;
     playerActiveCues = cues || playerActiveCues;
     playerStopAt = stopSec;
 
-    if (!sameTrack) {
+    if (needsReload) {
       playerSrcPath = target;
-      player.src = target;
+      player.setAttribute('data-track', target);
+      player.src = blobUrl || target;
+      player.load();
     }
     applyPlayerRate(state.audioRate);
 
-    const startPlayback = () => {
+    const seekIfReady = () => {
       if (startSec !== null) {
         try { player.currentTime = Math.max(0, startSec); } catch {}
+      } else if (player.ended || (Number.isFinite(player.duration) && player.duration > 0 && player.currentTime >= player.duration - 0.2)) {
+        try { player.currentTime = 0; } catch {}
       }
-      const p = player.play();
-      if (p && p.catch) p.catch(() => toast('請再點一次播放鍵，並確認 iPhone 未開靜音'));
     };
 
-    if (!sameTrack && startSec !== null && startSec > 0) {
-      const onReady = () => {
-        player.removeEventListener('loadedmetadata', onReady);
-        startPlayback();
+    if (player.readyState >= 1) {
+      seekIfReady();
+    } else if (startSec !== null && startSec > 0) {
+      const onMeta = () => {
+        player.removeEventListener('loadedmetadata', onMeta);
+        if (mySeq !== _studioPlaySeq) return;
+        try { player.currentTime = Math.max(0, startSec); } catch {}
+        applyPlayerRate(state.audioRate);
       };
-      player.addEventListener('loadedmetadata', onReady);
-      player.play().catch(() => {});
-    } else {
-      startPlayback();
+      player.addEventListener('loadedmetadata', onMeta);
+    }
+
+    const p = player.play();
+    if (p && p.catch) {
+      p.catch((err) => {
+        if (mySeq !== _studioPlaySeq) return;
+        // AbortError occurs harmlessly when user rapidly taps replay / switches cue / pauses; never show an error toast!
+        if (err && err.name === 'AbortError') return;
+
+        // Auto-recover via in-memory Blob or fresh reload if iOS evicted media buffer or Range stream closed
+        const fallbackBlob = _mp3BlobUrls.get(target);
+        if (fallbackBlob && player.src !== fallbackBlob) {
+          player.src = fallbackBlob;
+          player.load();
+          applyPlayerRate(state.audioRate);
+          if (startSec !== null && startSec > 0) {
+            player.addEventListener('loadedmetadata', function onRetryMeta() {
+              player.removeEventListener('loadedmetadata', onRetryMeta);
+              if (mySeq === _studioPlaySeq) { try { player.currentTime = Math.max(0, startSec); } catch {} }
+            });
+          }
+          player.play().catch(() => {});
+          return;
+        }
+
+        if (err && err.name === 'NotAllowedError') {
+          toast('請點一下播放鍵啟動語音');
+          return;
+        }
+
+        // Last-resort fallback to neural/system speech if network & cache are both unavailable
+        const curQ = session?.questions?.[session.qIndex];
+        if (curQ && curQ.audioText) speakFallback(curQ.audioText, state.audioRate);
+      });
     }
     return true;
   }
@@ -617,11 +689,13 @@
     if (!player || !audioFile) return;
     const target = `./${audioFile}`;
     if (playerSrcPath === target && !player.paused && !player.ended) {
+      _studioPlaySeq++;
       player.pause();
       playerStopAt = null;
       syncPlayerUI();
     } else {
-      const restart = playerSrcPath === target && player.ended;
+      const nearEnd = player.ended || (Number.isFinite(player.duration) && player.duration > 0 && player.currentTime >= player.duration - 0.25);
+      const restart = playerSrcPath === target && nearEnd;
       playStudioMp3(audioFile, restart ? 0 : null, null, cues);
     }
   }
@@ -629,7 +703,7 @@
   function stopFallbackSpeech() {
     _speechSeq++;
     if (vocabPlayer && !vocabPlayer.paused) {
-      try { vocabPlayer.pause(); vocabPlayer.currentTime = 0; } catch {}
+      try { vocabPlayer.pause(); } catch {}
     }
     if (window._dictAudio) {
       try { window._dictAudio.pause(); window._dictAudio.currentTime = 0; } catch {}
@@ -642,6 +716,7 @@
   }
 
   function stopAllAudio() {
+    _studioPlaySeq++;
     playerStopAt = null;
     if (player && !player.paused) {
       try { player.pause(); } catch {}
@@ -788,12 +863,16 @@
           speakSystemOnly(clean, targetRate);
         }
       };
-      vocabPlayer.src = url;
+      if (vocabPlayer.src === url && !vocabPlayer.error && vocabPlayer.readyState >= 2) {
+        try { vocabPlayer.currentTime = 0; } catch {}
+      } else {
+        vocabPlayer.src = url;
+      }
       applyVocabPlayerRate(targetRate);
       const p = vocabPlayer.play();
       if (p && p.catch) {
-        p.catch(() => {
-          if (mySeq !== _speechSeq) return;
+        p.catch((err) => {
+          if (mySeq !== _speechSeq || (err && err.name === 'AbortError')) return;
           if (fallbackUrl) {
             _oxfordMissSet.add(clean);
             playNeuralUrl(fallbackUrl, '🎙️ Google 自然真人語音', null);
@@ -855,10 +934,18 @@
         vocabPlayer.onerror = () => {
           if (mySeq === _speechSeq) speakSystemOnly(clean, targetRate, overrideAccent);
         };
-        vocabPlayer.src = googleNeuralTtsUrl(part, overrideAccent);
+        const nextUrl = googleNeuralTtsUrl(part, overrideAccent);
+        if (vocabPlayer.src === nextUrl && !vocabPlayer.error && vocabPlayer.readyState >= 2) {
+          try { vocabPlayer.currentTime = 0; } catch {}
+        } else {
+          vocabPlayer.src = nextUrl;
+        }
         applyVocabPlayerRate(targetRate);
         const p = vocabPlayer.play();
-        if (p && p.catch) p.catch(() => { if (mySeq === _speechSeq) speakSystemOnly(clean, targetRate, overrideAccent); });
+        if (p && p.catch) p.catch((err) => {
+          if (mySeq !== _speechSeq || (err && err.name === 'AbortError')) return;
+          speakSystemOnly(clean, targetRate, overrideAccent);
+        });
       };
       playChunk();
       return;
@@ -2795,8 +2882,9 @@
               <div class="row-between" style="flex-wrap:wrap;gap:6px">
                 <div class="row-wrap" style="gap:5px">
                   ${q.accentLabel ? `<span class="pill pill-sky">${escapeHtml(q.accentLabel)}</span>` : ''}
+                  <button id="mp3-replay" class="btn btn-xs btn-sky" type="button">🔁 重播</button>
                   <button id="mp3-rew" class="btn btn-xs btn-outline" type="button">↺ -5秒</button>
-                  ${q.part === '2' && q.cues?.length ? '<button id="p2-q-only" class="btn btn-xs btn-sky" type="button">🔊 只聽問句</button><button id="p2-all" class="btn btn-xs btn-indigo" type="button">🎧 問句＋ABC</button>' : ''}
+                  ${q.part === '2' && q.cues?.length ? '<button id="p2-q-only" class="btn btn-xs btn-indigo" type="button">🔊 只聽問句</button>' : ''}
                 </div>
                 <div class="row" style="gap:4px">
                   ${[0.75, 0.85, 1.0, 1.15].map((r) => `<button data-spd="${r}" class="spd-b btn btn-xs ${Math.abs(state.audioRate - r) < 0.01 ? 'btn-sky' : 'btn-outline'}" type="button">${r}x</button>`).join('')}
@@ -2862,6 +2950,7 @@
     if (hasStudioMp3) {
       syncPlayerUI();
       if ($('mp3-play-btn')) $('mp3-play-btn').onclick = () => toggleStudioMp3(q.audioFile, q.cues);
+      if ($('mp3-replay')) $('mp3-replay').onclick = () => playStudioMp3(q.audioFile, 0, null, q.cues);
       if ($('mp3-seek')) $('mp3-seek').oninput = (e) => {
         if (player && Number.isFinite(player.duration)) { playerStopAt = null; player.currentTime = Number(e.target.value); syncPlayerUI(); }
       };
@@ -2871,7 +2960,6 @@
       if ($('p2-q-only') && q.cues?.length) {
         $('p2-q-only').onclick = () => playStudioMp3(q.audioFile, q.cues[0][0], q.cues[0][1] + 0.08, q.cues);
       }
-      if ($('p2-all')) $('p2-all').onclick = () => playStudioMp3(q.audioFile, 0, null, q.cues);
       b.querySelectorAll('.spd-b').forEach((sb) => (sb.onclick = () => {
         applyPlayerRate(Number(sb.dataset.spd));
         save();
@@ -3454,9 +3542,9 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v302')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v303')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v302', '1');
+          sessionStorage.setItem('sw_reloaded_v303', '1');
           location.reload();
         }
       });

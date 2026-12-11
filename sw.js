@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toeic-lingo-max-ios-v3.0.2';
+const CACHE_NAME = 'toeic-lingo-max-ios-v3.0.3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -57,30 +57,48 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
-    // Cache-first for data, Part 1 photos, icons, and neural MP3 audio (supports Range requests safely)
+    // Cache-first for data, Part 1 photos, icons, and neural MP3 audio (caches full MP3 on 1st Range play for 0ms instant replay!)
     if (req.headers.has('range')) {
-      event.respondWith(
-        caches.match(req.url).then((cached) => {
-          if (!cached) return fetch(req);
-          return cached.arrayBuffer().then((buf) => {
-            const range = req.headers.get('range');
-            const m = /bytes=(\d+)-(\d*)/.exec(range || '');
-            const start = m ? Number(m[1]) : 0;
-            const end = m && m[2] ? Math.min(Number(m[2]), buf.byteLength - 1) : buf.byteLength - 1;
-            const slice = buf.slice(start, end + 1);
-            return new Response(slice, {
-              status: 206,
-              statusText: 'Partial Content',
-              headers: {
-                'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
-                'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`,
-                'Accept-Ranges': 'bytes',
-                'Content-Length': String(slice.byteLength)
-              }
-            });
+      event.respondWith((async () => {
+        const cache = await caches.open(CACHE_NAME);
+        let cached = await cache.match(req.url);
+        if (!cached) {
+          try {
+            const fullRes = await fetch(req.url);
+            if (fullRes && fullRes.ok && fullRes.status === 200) {
+              await cache.put(req.url, fullRes.clone());
+              cached = fullRes;
+            } else {
+              return fetch(req);
+            }
+          } catch {
+            return new Response('', { status: 504 });
+          }
+        }
+        const buf = await cached.arrayBuffer();
+        const range = req.headers.get('range');
+        const m = /bytes=(\d+)-(\d*)/.exec(range || '');
+        const maxIdx = Math.max(0, buf.byteLength - 1);
+        const start = m ? Math.min(Number(m[1]), maxIdx) : 0;
+        const end = m && m[2] ? Math.min(Number(m[2]), maxIdx) : maxIdx;
+        if (buf.byteLength === 0 || start > end) {
+          return new Response('', {
+            status: 416,
+            headers: { 'Content-Range': `bytes */${buf.byteLength}` }
           });
-        })
-      );
+        }
+        const slice = buf.slice(start, end + 1);
+        return new Response(slice, {
+          status: 206,
+          statusText: 'Partial Content',
+          headers: {
+            'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
+            'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': String(slice.byteLength)
+          }
+        });
+      })());
       return;
     }
 
