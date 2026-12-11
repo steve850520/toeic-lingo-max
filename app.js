@@ -1057,20 +1057,62 @@
   }
 
   /* -------------------- Interactive Vocabulary & Passage Formatting -------------------- */
+  const TRIVIAL_WARMUP_WORDS = new Set([
+    'this', 'that', 'with', 'from', 'have', 'will', 'would', 'could', 'should', 'shall',
+    'their', 'there', 'where', 'which', 'while', 'whose', 'these', 'those', 'about', 'after',
+    'before', 'under', 'until', 'into', 'over', 'again', 'still', 'never', 'always', 'maybe',
+    'other', 'every', 'first', 'three', 'seven', 'eight', 'today', 'thank', 'thanks', 'please',
+    'hello', 'sorry', 'woman', 'women', 'people', 'person', 'thing', 'things', 'place', 'right',
+    'going', 'doing', 'being', 'having', 'making', 'taking', 'coming', 'looking', 'getting',
+    'using', 'asking', 'saying', 'telling', 'giving', 'trying', 'calling', 'talking', 'walking',
+    'sitting', 'standing', 'wearing', 'holding', 'putting', 'leaving', 'working', 'waiting',
+    'water', 'table', 'chair', 'floor', 'door', 'window', 'paper', 'phone', 'email', 'number',
+    'money', 'hours', 'month', 'months', 'years', 'weeks', 'morning', 'afternoon', 'evening',
+    'night', 'lunch', 'dinner', 'coffee', 'train', 'street', 'house', 'small', 'large', 'great',
+    'early', 'later', 'ready', 'close', 'open', 'start', 'begin', 'check', 'bring', 'write',
+    'watch', 'learn', 'think', 'know', 'want', 'need', 'like', 'make', 'take', 'come', 'give',
+    'find', 'tell', 'call', 'keep', 'help', 'show', 'hear', 'play', 'move', 'live', 'feel',
+    'away', 'group', 'company', 'office', 'work', 'working', 'time', 'times', 'room', 'rooms',
+    'good', 'best', 'better', 'next', 'last', 'back', 'down', 'left', 'name', 'part', 'side'
+  ]);
+
+  const ULTRA_FUNCTION_WORDS = new Set([
+    'this', 'that', 'with', 'from', 'have', 'will', 'would', 'could', 'should', 'their',
+    'there', 'where', 'which', 'while', 'these', 'those', 'about', 'into', 'over', 'been',
+    'were', 'they', 'your', 'more', 'also', 'very', 'just', 'some', 'what', 'when', 'than',
+    'then', 'only', 'most', 'much', 'many', 'such', 'each', 'both', 'same', 'here', 'does'
+  ]);
+
   function lookupWord(raw) {
     const c = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
     if (!c || c.length < 3) return null;
     if (VOCAB[c]) return { key: c, ...VOCAB[c] };
     const stems = [
       c.replace(/ies$/, 'y'), c.replace(/ied$/, 'y'),
+      c.replace(/([b-df-hj-np-tv-z])\1ed$/, '$1'),
+      c.replace(/([b-df-hj-np-tv-z])\1ing$/, '$1'),
       c.replace(/es$/, ''), c.replace(/s$/, ''),
       c.replace(/ed$/, ''), c.replace(/ed$/, 'e'),
-      c.replace(/ing$/, ''), c.replace(/ing$/, 'e')
+      c.replace(/ing$/, ''), c.replace(/ing$/, 'e'),
+      c.replace(/ly$/, '')
     ];
     for (const st of stems) {
       if (st.length >= 3 && VOCAB[st]) return { key: st, ...VOCAB[st] };
     }
     return null;
+  }
+
+  function activeSessionWarmupSet() {
+    if (!session || !Array.isArray(session.questions)) return null;
+    let latestMatch = null;
+    for (let i = Math.min(session.qIndex, session.questions.length - 1); i >= 0; i--) {
+      if (session.questions[i]?.type === 'word_match') {
+        latestMatch = session.questions[i];
+        break;
+      }
+    }
+    if (!latestMatch || !Array.isArray(latestMatch.pairs)) return null;
+    return new Set(latestMatch.pairs.map((p) => p.word));
   }
 
   function renderInteractiveText(text, highlightEvidence = '', activeBlankNum = null) {
@@ -1086,9 +1128,13 @@
         return `${renderInteractiveText(before, '', activeBlankNum)}<mark class="evidence-mark">${renderInteractiveText(mid)}</mark>${renderInteractiveText(after, '', activeBlankNum)}`;
       }
     }
+    const warmSet = activeSessionWarmupSet();
     let html = escapeHtml(text).replace(/([A-Za-z]+(?:['’][A-Za-z]+)?)/g, (m) => {
       const e = lookupWord(m);
-      return e ? `<span class="word-token ${state.masteredVocab.includes(e.key) ? '' : 'unfamiliar'}" data-lookup="${e.key}">${m}</span>` : m;
+      if (!e) return m;
+      const isWarm = warmSet ? warmSet.has(e.key) : false;
+      const cls = `word-token ${state.masteredVocab.includes(e.key) ? '' : 'unfamiliar'} ${isWarm ? 'warmup-word' : ''}`.trim();
+      return `<span class="${cls}" data-lookup="${e.key}">${m}</span>`;
     });
     if (activeBlankNum) {
       const re = new RegExp(`\\(${activeBlankNum}\\)\\s*_+`, 'g');
@@ -1267,22 +1313,174 @@
     return c;
   }
 
-  // Duolingo Exercise 1: Match Madness (4 English-Chinese word pairs at target score!)
-  function buildWordMatchExercise(targetScore = 400) {
-    const entries = Object.entries(VOCAB).filter(([k, v]) => k.length >= 4 && k.length <= 14 && v.zh);
-    if (entries.length < 8) return null;
-    const near = entries.filter(([, v]) => Math.abs((v.sc || 450) - targetScore) <= 160);
-    const pool = shuffle(near.length >= 8 ? near : entries);
-    const picked = [];
-    const usedZh = new Set();
-    for (const [k, v] of pool) {
-      if (picked.length >= 4) break;
-      const shortMeaning = String(v.zh).split(/[；;，,]/)[0].trim();
-      if (shortMeaning.length >= 2 && !usedZh.has(shortMeaning)) {
-        usedZh.add(shortMeaning);
-        picked.push({ word: k, zh: shortMeaning, fullZh: `${v.pos || ''} ${v.zh}`.trim(), tip: v.tip || '' });
+  function shortQuestionKindLabel(q) {
+    if (!q) return '實戰';
+    if (q.type === 'word_bank') return '拼句';
+    const map = { '1': '照片聽力', '2': '應答聽力', '3': '對話聽力', '4': '獨白聽力', '5': '單句填空', '6': '段落填空', '7': '閱讀理解' };
+    return map[String(q.part)] || '實戰';
+  }
+
+  function getQuestionEnglishZones(q) {
+    if (!q) return { primary: '', secondary: '' };
+    if (q.type === 'word_bank') return { primary: q.fullEn || '', secondary: '' };
+    const ansOpt = Array.isArray(q.options) && Number.isInteger(q.answer) ? (q.options[q.answer] || '') : '';
+    const otherOpts = Array.isArray(q.options) ? q.options.filter((_, idx) => idx !== q.answer).join(' ') : '';
+    if (q.part === '1' || q.part === '2') {
+      return { primary: `${q.audioText || ''} ${ansOpt}`, secondary: otherOpts };
+    }
+    if (q.part === '3' || q.part === '4') {
+      return { primary: `${q.prompt || ''} ${ansOpt} ${q.evidence || ''}`, secondary: `${q.audioText || ''} ${otherOpts}` };
+    }
+    if (q.part === '5' || q.part === '6') {
+      return { primary: `${ansOpt} ${q.fullEn || q.prompt || ''}`, secondary: `${q.passage || ''} ${otherOpts}` };
+    }
+    return { primary: `${q.prompt || ''} ${ansOpt} ${q.evidence || ''}`, secondary: `${q.passage || ''} ${otherOpts}` };
+  }
+
+  function collectQuestionVocabSet(questions = []) {
+    const out = new Set();
+    for (const q of questions) {
+      const { primary, secondary } = getQuestionEnglishZones(q);
+      const tokens = `${primary} ${secondary}`.match(/[A-Za-z]{3,}/g) || [];
+      for (const tok of tokens) {
+        const e = lookupWord(tok);
+        if (e && !ULTRA_FUNCTION_WORDS.has(e.key) && !TRIVIAL_WARMUP_WORDS.has(e.key)) {
+          out.add(e.key);
+        }
       }
     }
+    return out;
+  }
+
+  // Contextual Duolingo Exercise 1: Extract 4 key TOEIC words DIRECTLY from the upcoming questions in this lesson!
+  function buildContextualWordMatch(upcomingQuestions = [], targetScore = 400, fallbackGuideWords = []) {
+    const validUpcoming = upcomingQuestions.filter(Boolean);
+    const wordStats = new Map(); // key -> { entry, shortZh, bestScore, qIndices: Set, inPrimary: bool }
+
+    validUpcoming.forEach((uq, qIdx) => {
+      const { primary, secondary } = getQuestionEnglishZones(uq);
+      const scanZone = (txt, isPrimary) => {
+        const toks = String(txt || '').match(/[A-Za-z]{3,}/g) || [];
+        for (const rawTok of toks) {
+          const e = lookupWord(rawTok);
+          if (!e || !e.zh || e.key.length < 3 || e.key.length > 15) continue;
+          if (ULTRA_FUNCTION_WORDS.has(e.key)) continue;
+          const shortMeaning = String(e.zh).split(/[；;，,／/]/)[0].replace(/^[a-z]+\.\s*/i, '').trim();
+          if (shortMeaning.length < 2) continue;
+
+          const isNonTrivial = !TRIVIAL_WARMUP_WORDS.has(e.key);
+          const unmasteredBonus = state.masteredVocab.includes(e.key) ? 0 : 28;
+          const zoneBonus = isPrimary ? 38 : 14;
+          const trivialBonus = isNonTrivial ? 85 : 0;
+          const lenBonus = e.key.length >= 5 ? 14 : e.key.length >= 4 ? 6 : 0;
+          const levelBonus = Math.max(0, 22 - Math.abs((e.sc || 500) - targetScore) / 18);
+          const sc = trivialBonus + zoneBonus + unmasteredBonus + lenBonus + levelBonus + (uq.type === 'word_bank' ? 12 : 0);
+
+          if (!wordStats.has(e.key)) {
+            wordStats.set(e.key, {
+              key: e.key,
+              entry: e,
+              shortZh: shortMeaning,
+              bestScore: sc,
+              isNonTrivial,
+              qIndices: new Set([qIdx])
+            });
+          } else {
+            const cur = wordStats.get(e.key);
+            cur.qIndices.add(qIdx);
+            if (sc > cur.bestScore) cur.bestScore = sc;
+          }
+        }
+      };
+      scanZone(primary, true);
+      scanZone(secondary, false);
+    });
+
+    // Bonus for words appearing across 2+ upcoming questions (double reinforcement!)
+    for (const st of wordStats.values()) {
+      if (st.qIndices.size >= 2) st.bestScore += 36;
+    }
+
+    const picked = [];
+    const pickedKeys = new Set();
+    const usedZh = new Set();
+
+    const tryPick = (cand) => {
+      if (!cand || picked.length >= 4) return false;
+      if (pickedKeys.has(cand.key) || usedZh.has(cand.shortZh)) return false;
+      pickedKeys.add(cand.key);
+      usedZh.add(cand.shortZh);
+      picked.push({
+        word: cand.key,
+        zh: cand.shortZh,
+        fullZh: `${cand.entry.pos || ''} ${cand.entry.zh}`.trim(),
+        tip: cand.entry.tip || '',
+        appearLabels: []
+      });
+      return true;
+    };
+
+    // Pass 1: Group-aware round-robin! Pick 1 top non-trivial word from each distinct question/passage group so EVERY upcoming group is covered!
+    const distinctBuckets = [];
+    const seenGroupKeys = new Set();
+    validUpcoming.forEach((uq, qi) => {
+      const gk = uq.groupId ? `grp:${uq.groupId}` : `idx:${qi}`;
+      if (!seenGroupKeys.has(gk)) {
+        seenGroupKeys.add(gk);
+        const indices = [];
+        validUpcoming.forEach((other, oj) => {
+          const ok = other.groupId ? `grp:${other.groupId}` : `idx:${oj}`;
+          if (ok === gk) indices.push(oj);
+        });
+        distinctBuckets.push(indices);
+      }
+    });
+
+    for (const bucketIndices of distinctBuckets) {
+      if (picked.length >= 4) break;
+      const qCands = [...wordStats.values()]
+        .filter((c) => c.isNonTrivial && bucketIndices.some((bi) => c.qIndices.has(bi)) && !pickedKeys.has(c.key) && !usedZh.has(c.shortZh))
+        .sort((a, b) => b.bestScore - a.bestScore);
+      if (qCands.length) tryPick(qCands[0]);
+    }
+
+    // Pass 2: Any remaining non-trivial words from upcoming questions
+    if (picked.length < 4) {
+      const restNonTrivial = [...wordStats.values()]
+        .filter((c) => c.isNonTrivial && !pickedKeys.has(c.key) && !usedZh.has(c.shortZh))
+        .sort((a, b) => b.bestScore - a.bestScore);
+      for (const c of restNonTrivial) {
+        if (picked.length >= 4) break;
+        tryPick(c);
+      }
+    }
+
+    // Pass 3: Allow basic words that DO appear in the upcoming questions (still 100% context-linked!)
+    if (picked.length < 4) {
+      const restAnyInLesson = [...wordStats.values()]
+        .filter((c) => !pickedKeys.has(c.key) && !usedZh.has(c.shortZh))
+        .sort((a, b) => b.bestScore - a.bestScore);
+      for (const c of restAnyInLesson) {
+        if (picked.length >= 4) break;
+        tryPick(c);
+      }
+    }
+
+    // Pass 4: Emergency safety top-up from section guide words or target-level VOCAB
+    if (picked.length < 4) {
+      const guideEntries = (fallbackGuideWords || []).filter((k) => VOCAB[k]).map((k) => [k, VOCAB[k]]);
+      const backupPool = [...guideEntries, ...shuffle(Object.entries(VOCAB).filter(([k, v]) => k.length >= 4 && v.zh && Math.abs((v.sc || 450) - targetScore) <= 160))];
+      for (const [k, v] of backupPool) {
+        if (picked.length >= 4) break;
+        const sm = String(v.zh).split(/[；;，,／/]/)[0].trim();
+        if (sm.length >= 2 && !pickedKeys.has(k) && !usedZh.has(sm)) {
+          pickedKeys.add(k);
+          usedZh.add(sm);
+          picked.push({ word: k, zh: sm, fullZh: `${v.pos || ''} ${v.zh}`.trim(), tip: v.tip || '', appearLabels: [] });
+        }
+      }
+    }
+
     if (picked.length < 4) return null;
     return {
       id: `duo_match_${Date.now()}_${Math.floor(Math.random() * 999)}`,
@@ -1291,51 +1489,128 @@
       skill: 'reading',
       tierScore: targetScore,
       weight: 45,
-      tag: '🧩 多鄰國暖身 · 中英單字配對',
-      prompt: '點選左側英文單字與右側對應的中文意思進行配對！',
+      tag: '🧩 課前關鍵單字預習',
+      prompt: '先配對本關稍後題目會出現的 4 個關鍵字，等一下聽力與作答印象更深！',
       pairs: picked,
       leftOrder: shuffle([0, 1, 2, 3]),
       rightOrder: shuffle([0, 1, 2, 3]),
       zhTranslation: picked.map((p) => `${p.word}＝${p.fullZh}`).join(' ｜ '),
-      explanation: '先熟悉這 4 個核心多益單字，接下來的句子題就會更有把握！'
+      explanation: '這 4 個單字都會在接下來的題目中實戰登場，留意它們在句中的用法！'
     };
   }
 
-  // Duolingo Exercise 2: Sentence Word-Bank Builder (assemble short English sentence from Chinese!)
-  function buildWordBankExercise(targetScore = 400, excludeIds = new Set()) {
+  // Recomputes exact 1-based question appearance labels & attaches _warmupRefs onto every matching subsequent question!
+  function recomputeWarmupLinks(list = []) {
+    if (!Array.isArray(list) || !list.length) return list;
+    for (const item of list) {
+      if (item && item.type !== 'word_match') {
+        item._warmupRefs = [];
+        item._audioWarmupRefs = [];
+      }
+    }
+    for (let i = 0; i < list.length; i++) {
+      const wm = list[i];
+      if (!wm || wm.type !== 'word_match' || !Array.isArray(wm.pairs)) continue;
+      let nextMatch = list.length;
+      for (let k = i + 1; k < list.length; k++) {
+        if (list[k]?.type === 'word_match') { nextMatch = k; break; }
+      }
+      for (const pair of wm.pairs) {
+        const labels = [];
+        for (let j = i + 1; j < nextMatch; j++) {
+          const uq = list[j];
+          if (!uq) continue;
+          const { primary, secondary } = getQuestionEnglishZones(uq);
+          const allTokens = `${primary} ${secondary}`.match(/[A-Za-z]{3,}/g) || [];
+          let matchedSurface = null;
+          for (const tok of allTokens) {
+            const e = lookupWord(tok);
+            if (e && e.key === pair.word) {
+              matchedSurface = tok;
+              break;
+            }
+          }
+          if (matchedSurface) {
+            labels.push(`第 ${j + 1} 題${shortQuestionKindLabel(uq)}`);
+            if (!uq._warmupRefs.some((r) => r.word === pair.word)) {
+              uq._warmupRefs.push({
+                word: pair.word,
+                surface: matchedSurface,
+                zh: pair.zh,
+                fullZh: pair.fullZh
+              });
+            }
+            // Check if this previewed word is spoken directly in the listening audio prompt/dialogue (non-spoiler listening target!)
+            if (uq.audioText) {
+              const audioToks = String(uq.audioText).match(/[A-Za-z]{3,}/g) || [];
+              if (audioToks.some((t) => lookupWord(t)?.key === pair.word)) {
+                if (!uq._audioWarmupRefs.some((r) => r.word === pair.word)) {
+                  uq._audioWarmupRefs.push({ word: pair.word, zh: pair.zh });
+                }
+              }
+            }
+          }
+        }
+        pair.appearLabels = labels;
+      }
+    }
+    return list;
+  }
+
+  // Duolingo Exercise 2: Sentence Word-Bank Builder (actively prefers sentences sharing vocabulary with upcoming real questions!)
+  function buildWordBankExercise(targetScore = 400, excludeIds = new Set(), preferredVocabSet = null) {
     const candidates = BANK.filter((q) =>
       q.p === '5' && !excludeIds.has(q.id) && !seenSet.has(q.id)
       && q.tr && (q.fullEn || q.pr)
-      && Math.abs((q.tierScore || 450) - targetScore) <= 170
+      && Math.abs((q.tierScore || 450) - targetScore) <= 185
     );
-    const pool = shuffle(candidates.length ? candidates : BANK.filter((q) => q.p === '5' && q.tr));
-    for (const raw of pool.slice(0, 30)) {
+    const rawPool = candidates.length ? candidates : BANK.filter((q) => q.p === '5' && q.tr);
+    const sampled = shuffle(rawPool).slice(0, 140);
+
+    const validSentences = [];
+    for (const raw of sampled) {
       const full = (raw.fullEn || String(raw.pr).replace(/_{2,}/, raw.ch[raw.ans])).trim();
       const cleanTokens = full.replace(/[.!?]+$/, '').split(/\s+/).filter(Boolean);
-      if (cleanTokens.length >= 5 && cleanTokens.length <= 10) {
-        const distractors = (raw.ch || []).filter((_, idx) => idx !== raw.ans).slice(0, targetScore >= 600 ? 2 : 1);
-        const bankTiles = shuffle([...cleanTokens, ...distractors]);
-        excludeIds.add(raw.id);
-        return {
-          id: `duo_wb_${raw.id}`,
-          baseId: raw.id,
-          type: 'word_bank',
-          part: '5',
-          skill: 'reading',
-          tierScore: raw.tierScore || targetScore,
-          weight: 50,
-          tag: '🧱 多鄰國暖身 · 商務字塊拼句',
-          prompt: '請依中文句意，依序點選下方英文字塊拼出正確句子：',
-          targetChinese: raw.tr,
-          fullEn: full,
-          zhTranslation: raw.tr,
-          expectedTokens: cleanTokens,
-          tiles: bankTiles,
-          explanation: raw.exp || `完整正確句：「${full}」`
-        };
+      if (cleanTokens.length < 5 || cleanTokens.length > 10) continue;
+      let overlap = 0;
+      if (preferredVocabSet && preferredVocabSet.size) {
+        const seenKeys = new Set();
+        for (const t of cleanTokens) {
+          const e = lookupWord(t);
+          if (e && preferredVocabSet.has(e.key) && !seenKeys.has(e.key)) {
+            seenKeys.add(e.key);
+            overlap++;
+          }
+        }
       }
+      validSentences.push({ raw, full, cleanTokens, overlap });
     }
-    return null;
+
+    validSentences.sort((a, b) => (b.overlap - a.overlap) || (Math.random() - 0.5));
+    const chosen = validSentences[0];
+    if (!chosen) return null;
+
+    const { raw, full, cleanTokens } = chosen;
+    const distractors = (raw.ch || []).filter((_, idx) => idx !== raw.ans).slice(0, targetScore >= 600 ? 2 : 1);
+    const bankTiles = shuffle([...cleanTokens, ...distractors]);
+    excludeIds.add(raw.id);
+    return {
+      id: `duo_wb_${raw.id}`,
+      baseId: raw.id,
+      type: 'word_bank',
+      part: '5',
+      skill: 'reading',
+      tierScore: raw.tierScore || targetScore,
+      weight: 50,
+      tag: '🧱 課前句型拼組實戰',
+      prompt: '請依中文句意，點選下方英文字塊拼出正確商務句：',
+      targetChinese: raw.tr,
+      fullEn: full,
+      zhTranslation: raw.tr,
+      expectedTokens: cleanTokens,
+      tiles: bankTiles,
+      explanation: raw.exp || `完整正確句：「${full}」`
+    };
   }
 
   /* -------------------- True Zero-Repeat LRU & Adaptive Sampler -------------------- */
@@ -1440,7 +1715,7 @@
     return shuffle(out);
   }
 
-  // Build Duolingo Gradual Escalation Lesson Set!
+  // Build Duolingo Gradual Escalation Lesson Set with Contextual Vocabulary-to-Question Scaffolding!
   function buildDuolingoLessonSet(secIdx, lesIdx, crownTarget) {
     const sec = SECTIONS[secIdx];
     const les = sec.lessons[lesIdx];
@@ -1449,30 +1724,39 @@
     const crownBonus = crownTarget === 1 ? -25 : crownTarget === 2 ? 25 : crownTarget === 3 ? 70 : 120;
     const centerScore = Math.max(310, Math.min(960, Math.round(les.score * 0.65 + state.skillRating * 0.35 + crownBonus)));
 
-    const questions = [];
-
-    // Crown Level 1 starts with Duolingo Confidence Scaffolding (Word Match + Sentence Builder!)
-    if (crownTarget === 1) {
-      const wm = buildWordMatchExercise(centerScore);
-      if (wm) questions.push(wm);
-      const wb = buildWordBankExercise(centerScore, ex);
-      if (wb) questions.push(wb);
-    } else if (crownTarget === 2) {
-      const wb = buildWordBankExercise(centerScore, ex);
-      if (wb) questions.push(wb);
-    }
-
-    const needed = (crownTarget >= 4 ? 8 : crownTarget === 3 ? 7 : 6) - questions.length;
-    // Gradual ramp WITHIN the lesson: Warmup (-55) -> Core (center) -> Stretch (+55)!
-    const warmCount = Math.max(1, Math.floor(needed / 3));
-    const stretchCount = Math.max(1, Math.floor(needed / 3));
-    const coreCount = Math.max(1, needed - warmCount - stretchCount);
+    // Step 1: Sample the lesson's real TOEIC questions FIRST so warmup vocabulary comes 100% from THESE exact questions!
+    const realNeeded = crownTarget >= 4 ? 8 : crownTarget === 3 ? 6 : crownTarget === 2 ? 5 : 4;
+    const warmCount = Math.max(1, Math.floor(realNeeded / 3));
+    const stretchCount = Math.max(1, Math.floor(realNeeded / 3));
+    const coreCount = Math.max(1, realNeeded - warmCount - stretchCount);
 
     const warmQs = sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.max(300, centerScore - 55), count: warmCount, excludeIds: ex });
-    const coreQs = sampleAdaptiveQuestions({ parts: les.parts, targetScore: centerScore, count: coreCount, excludeIds: ex });
-    const stretchQs = sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.min(970, centerScore + 60), count: stretchCount, excludeIds: ex });
+    const remAfterWarm = Math.max(0, realNeeded - warmQs.length);
+    const coreQs = remAfterWarm > 0
+      ? sampleAdaptiveQuestions({ parts: les.parts, targetScore: centerScore, count: Math.min(coreCount, remAfterWarm), excludeIds: ex })
+      : [];
+    const remAfterCore = Math.max(0, realNeeded - warmQs.length - coreQs.length);
+    const stretchQs = remAfterCore > 0
+      ? sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.min(970, centerScore + 60), count: remAfterCore, excludeIds: ex })
+      : [];
+    const realQs = [...warmQs, ...coreQs, ...stretchQs];
 
-    questions.push(...warmQs, ...coreQs, ...stretchQs);
+    const questions = [];
+
+    // Step 2: Build linked Word-Bank sentence & extract 4-word Match directly from the upcoming questions!
+    if (crownTarget === 1 || crownTarget === 2) {
+      const realVocabSet = collectQuestionVocabSet(realQs);
+      const wb = buildWordBankExercise(centerScore, ex, realVocabSet);
+      const upcoming = wb ? [wb, ...realQs] : realQs;
+      const wm = buildContextualWordMatch(upcoming, centerScore, sec.guide?.v || []);
+      if (wm) questions.push(wm);
+      if (wb) questions.push(wb);
+    } else if (crownTarget === 3) {
+      const wm = buildContextualWordMatch(realQs, centerScore, sec.guide?.v || []);
+      if (wm) questions.push(wm);
+    }
+
+    questions.push(...realQs);
 
     // Pre-fetch 2 gentler backup questions & 2 harder stretch questions for live mid-lesson adaptation!
     const easierPool = sampleAdaptiveQuestions({ parts: ['2', '5'], targetScore: Math.max(300, centerScore - 90), count: 2, excludeIds: ex });
@@ -1755,10 +2039,10 @@
     $('np-title').textContent = `${les.icon} ${les.title}`;
 
     const stageDescs = {
-      1: ['🌱 第 1 階：破冰暖身建立信心', '先玩「中英單字配對」與「字塊拼句」熟悉核心字，再進溫和入門題，答錯最後會帶你重練到全對！', '+35 XP'],
-      2: ['🚀 第 2 階：實戰進階強化', '全數抽取未做過的新題，難度微幅提升 +40 分，強化反應速度與句構理解！', '+45 XP'],
-      3: ['🔥 第 3 階：高分精通挑戰', '更高階干擾項與實戰語境（+80 分），完成即可摘下本關滿星 3 皇冠！', '+55 XP'],
-      4: ['👑 傳奇紫冠大師挑戰', '開啟高強度實戰盲聽與陷阱題，制霸可獲得紫色傳奇皇冠與雙倍 XP！', '+90 XP']
+      1: ['🌱 第 1 階：關鍵字預習＋實戰呼應', '先配對本關「後續題目即將出現」的 4 個關鍵單字並練習拼句，再進入聽力與閱讀題實戰加深記憶！', '+35 XP'],
+      2: ['🚀 第 2 階：進階字彙預習＋句構強化', '預習新一輪未做過進階題的 4 個核心商務字與句型拼組，難度微升 +40 分穩步進階！', '+45 XP'],
+      3: ['🔥 第 3 階：高分核心字鎖定挑戰', '先鎖定本輪高分實戰題的 4 個關鍵誘答字，再連續挑戰 6 題高分題摘下 3 星滿冠！', '+55 XP'],
+      4: ['👑 傳奇紫冠大師挑戰', '無課前提示！直接開啟 8 題高強度實戰盲聽與陷阱題，制霸可獲紫色傳奇皇冠！', '+90 XP']
     };
     const [stTitle, stDesc, stXp] = stageDescs[nextCrown];
 
@@ -2394,7 +2678,7 @@
         prev1 = finalAns;
       }
     }
-    return list;
+    return recomputeWarmupLinks(list);
   }
 
   function launch(cfg) {
@@ -2464,14 +2748,25 @@
   function startDuoFunDrill() {
     const ex = new Set();
     const sc = estScore();
-    const qs = [
-      buildWordMatchExercise(sc - 40),
-      buildWordBankExercise(sc - 20, ex),
-      buildWordMatchExercise(sc + 30),
-      buildWordBankExercise(sc + 40, ex),
-      ...sampleAdaptiveQuestions({ parts: ['2', '5'], targetScore: sc, count: 2, excludeIds: ex })
-    ].filter(Boolean);
-    launch({ mode: 'drill', title: '🧩 多鄰國配對＋拼句特訓', questions: qs, xpReward: 50, enableMistakeLoop: true, replay: startDuoFunDrill });
+    // Two cohesive Duolingo Reinforcement Loops: [Preview 4 Words -> Build Sentence -> Listening Q -> Reading Q] x 2!
+    const c1Real = [
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: Math.max(310, sc - 25), count: 1, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: Math.max(310, sc - 15), count: 1, excludeIds: ex })
+    ];
+    const wb1 = buildWordBankExercise(Math.max(310, sc - 20), ex, collectQuestionVocabSet(c1Real));
+    const up1 = [wb1, ...c1Real].filter(Boolean);
+    const wm1 = buildContextualWordMatch(up1, Math.max(310, sc - 20));
+
+    const c2Real = [
+      ...sampleAdaptiveQuestions({ parts: ['2', '3'], targetScore: Math.min(960, sc + 35), count: 1, excludeIds: ex }).slice(0, 1),
+      ...sampleAdaptiveQuestions({ parts: ['5', '6'], targetScore: Math.min(960, sc + 40), count: 1, excludeIds: ex }).slice(0, 1)
+    ];
+    const wb2 = buildWordBankExercise(Math.min(960, sc + 35), ex, collectQuestionVocabSet(c2Real));
+    const up2 = [wb2, ...c2Real].filter(Boolean);
+    const wm2 = buildContextualWordMatch(up2, Math.min(960, sc + 35));
+
+    const qs = [wm1, ...up1, wm2, ...up2].filter(Boolean);
+    launch({ mode: 'drill', title: '🧩 單字預習→拼句→實戰連環特訓', questions: qs, xpReward: 55, enableMistakeLoop: true, replay: startDuoFunDrill });
   }
 
   function startJumpExam(targetSecIdx) {
@@ -2601,6 +2896,20 @@
     return `<div class="t-sm fw-bold">${renderInteractiveText(audioText)}</div>`;
   }
 
+  function renderWarmupReinforcementHtml(q) {
+    if (!q || !Array.isArray(q._warmupRefs) || !q._warmupRefs.length) return '';
+    return `
+      <div class="warmup-link-box">
+        <div class="t-xs fw-black c-green">🔗 課前單字實戰命中（加深記憶！點單字可重聽發音）</div>
+        <div class="warmup-chip-row">
+          ${q._warmupRefs.map((r) => {
+            const inflected = r.surface && r.surface.toLowerCase() !== r.word ? `（本題詞形：${escapeHtml(r.surface)}）` : '';
+            return `<button data-speak-warmup="${escapeHtml(r.word)}" class="warmup-hit-chip" type="button">🔊 <span>${escapeHtml(r.word)}</span>${inflected} <span class="c-green">${escapeHtml(r.fullZh)}</span></button>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
   // Format the full English sentence with the correct answer highlighted + full Traditional Chinese translation!
   function renderFullSentenceTranslationCard(q) {
     const ansText = Array.isArray(q.options) ? (q.options[q.answer] || '') : '';
@@ -2643,6 +2952,7 @@
         </div>
         <div class="full-tr-en">${enHtml}</div>
         <div class="full-tr-zh" style="white-space:pre-line">🌐 ${escapeHtml(zhFull || ansZh || q.explanation)}</div>
+        ${renderWarmupReinforcementHtml(q)}
       </div>`;
   }
 
@@ -2666,6 +2976,7 @@
   function renderWordMatchQuestion(q) {
     preloadWordsAudio(q.pairs.map((p) => p.word));
     const b = $('lesson-body');
+    const linkedTargetsCount = new Set(q.pairs.flatMap((p) => p.appearLabels || [])).size;
     b.innerHTML = `
       <div class="stack-md pop-in">
         <div class="row-between">
@@ -2673,6 +2984,9 @@
           <span class="pill pill-sky">已配對 ${session.matchedSet.size} / ${q.pairs.length}</span>
         </div>
         <h2 class="t-lg fw-black" style="margin:0">${escapeHtml(q.prompt)}</h2>
+        <div class="box-sky t-xs fw-bold">
+          🎯 <b>不是隨機單字！</b>這 4 個字直接取自本關接下來 ${linkedTargetsCount || '各'} 道題目，現在先聽熟發音、記住意思，等一下聽力與作答馬上用得到！
+        </div>
         <div class="match-grid">
           <div class="stack-sm">
             ${q.leftOrder.map((pIdx) => {
@@ -2691,8 +3005,18 @@
         </div>
         ${session.checked ? `
           <div class="full-tr-card pop-in">
-            <div class="t-xs fw-black c-green">📝 本組單字完整釋義與例句</div>
-            ${q.pairs.map((p) => `<div class="t-xs"><b>${escapeHtml(p.word)}</b>：${escapeHtml(p.fullZh)}${p.tip ? `<div class="c-muted">${escapeHtml(p.tip)}</div>` : ''}</div>`).join('')}
+            <div class="t-xs fw-black c-green">📝 預習完成！留意它們在接下來哪幾題登場（點單字可再聽一次）</div>
+            <div class="stack-xs">
+              ${q.pairs.map((p) => `
+                <div class="row-between box-muted" style="padding:8px 10px;gap:8px;flex-wrap:wrap">
+                  <div class="t-xs">
+                    <button data-speak-warmup="${escapeHtml(p.word)}" class="btn btn-xs btn-sky" style="margin-right:6px" type="button">🔊 ${escapeHtml(p.word)}</button>
+                    <b>${escapeHtml(p.fullZh)}</b>
+                    ${p.tip ? `<div class="c-muted" style="margin-top:3px">${escapeHtml(p.tip)}</div>` : ''}
+                  </div>
+                  ${p.appearLabels?.length ? `<span class="pill pill-score">🎯 稍後登場：${escapeHtml(p.appearLabels.join('、'))}</span>` : ''}
+                </div>`).join('')}
+            </div>
           </div>` : ''}
       </div>`;
 
@@ -2746,6 +3070,9 @@
     preloadSentenceAudio(q.fullEn);
     const b = $('lesson-body');
     const pickedWords = session.wbPickedIndices.map((ti) => q.tiles[ti]);
+    const warmHints = Array.isArray(q._warmupRefs) && q._warmupRefs.length
+      ? q._warmupRefs.map((r) => `「${r.zh}」`).join('、')
+      : '';
     b.innerHTML = `
       <div class="stack-md pop-in">
         <div class="row-between">
@@ -2753,6 +3080,7 @@
           <button id="wb-listen-hint" class="btn btn-xs btn-sky" type="button">🔊 聽整句發音提示</button>
         </div>
         <h2 class="t-md fw-black" style="margin:0">${escapeHtml(q.prompt)}</h2>
+        ${!session.checked && warmHints ? `<div class="box-green t-xs fw-bold">🔗 <b>現學現用：</b>這句話用到了剛才配對預習的 ${escapeHtml(warmHints)}，試著找出對應的英文字塊拼進去！</div>` : ''}
         <div class="box-indigo">
           <div class="t-xs fw-black c-muted">請拼出以下中文句子的英文：</div>
           <div class="t-md fw-black" style="margin-top:3px">🌐 ${escapeHtml(q.targetChinese)}</div>
@@ -2776,6 +3104,7 @@
             </div>
             <div class="full-tr-en">${escapeHtml(q.fullEn)}</div>
             <div class="full-tr-zh">🌐 ${escapeHtml(q.zhTranslation)}</div>
+            ${renderWarmupReinforcementHtml(q)}
           </div>` : ''}
       </div>`;
 
@@ -2902,6 +3231,13 @@
                 <button id="fb-75" class="btn btn-3d btn-amber-soft btn-sm" type="button">🐢 0.75x 慢速</button>
               </div>`}
 
+            ${!session.checked && Array.isArray(q._warmupRefs) && q._warmupRefs.length ? `
+              <div class="box-green t-xs fw-bold">
+                👂 <b>聽力抓詞提示：</b>${q._audioWarmupRefs?.length
+                  ? `仔細聽！這段音檔裡會出現剛才預習過的 <b>${q._audioWarmupRefs.map((r) => `${escapeHtml(r.word)}（${escapeHtml(r.zh)}）`).join('、')}</b>！`
+                  : '仔細聽！本題與選項中藏有剛才第 1 題預習過的關鍵單字喔！'}
+              </div>` : ''}
+
             ${session.checked && q.audioText ? `
               <div class="box-sky stack-xs">
                 <div class="row-between">
@@ -2916,7 +3252,7 @@
         <h2 class="t-lg fw-black" style="margin:0;line-height:1.45;white-space:pre-line">${renderInteractiveText(q.prompt)}</h2>
 
         <div class="row-between" style="flex-wrap:wrap">
-          <span class="t-xs fw-bold c-amber">👆 點橘色虛線單字可即時查詞發音</span>
+          <span class="t-xs fw-bold c-amber">${!session.checked && q.type !== 'listening' && q._warmupRefs?.length ? '🔗 本題包含剛才預習過的關鍵字（綠底線標示）· 點任意單字可查詞' : '👆 點橘色虛線單字可即時查詞發音'}</span>
           <div class="row" style="gap:6px">
             ${((q.part === '1' && (state.blindPart1 || forceLegendaryBlind)) || (q.part === '2' && (state.blindPart2 || forceLegendaryBlind))) && !session.checked ? `<button id="toggle-blind-btn" class="btn btn-xs btn-outline" type="button">${session.revealBlind ? '🙈 切回盲聽' : '👁 顯示選項文字'}</button>` : ''}
             ${!session.checked && zhHintText ? `<button id="tz-b" class="btn btn-xs ${session.revealZh ? 'btn-green' : 'btn-outline'}" type="button">💡 ${session.revealZh ? '隱藏題意提示' : '看中文題意提示'}</button>` : ''}
@@ -3182,8 +3518,10 @@
   function openWordPopup(key) {
     const e = lookupWord(key);
     if (!e) return;
+    const warmSet = activeSessionWarmupSet();
+    const isWarm = warmSet ? warmSet.has(e.key) : false;
     $('wp-word').textContent = e.key;
-    $('wp-pos').textContent = e.pos || 'TOEIC';
+    $('wp-pos').textContent = `${e.pos || 'TOEIC'}${isWarm ? ' · 🎯 本關預習字' : ''}`;
     $('wp-ipa').textContent = e.ipa || '';
     $('wp-zh').textContent = e.zh;
     $('wp-tip').textContent = e.tip || '多益高頻核心字彙';
@@ -3203,20 +3541,24 @@
     speakWord(e.key, 1.08, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
   }
 
-  // Live Mid-Lesson Adaptive Swapper (swaps upcoming standalone question up/down based on streak!)
+  // Live Mid-Lesson Adaptive Swapper (swaps upcoming standalone question up/down without dropping previewed warmup words!)
   function applyLiveAdaptation(ok) {
     if (!session || session.inRetryPhase) return;
-    const nextStandaloneIdx = session.questions.findIndex((item, idx) => idx > session.qIndex && !item.groupId && item.type === 'choice');
+    const nextStandaloneIdx = session.questions.findIndex((item, idx) =>
+      idx > session.qIndex && !item.groupId && item.type === 'choice' && !(item._warmupRefs && item._warmupRefs.length)
+    );
     if (ok && session.combo >= 3 && session.harderPool.length && nextStandaloneIdx !== -1) {
       const harder = session.harderPool.shift();
       if (harder && (harder.tierScore || 600) > (session.questions[nextStandaloneIdx].tierScore || 500)) {
         session.questions[nextStandaloneIdx] = harder;
+        recomputeWarmupLinks(session.questions);
         session.adaptiveNote = `🔥 連對 ${session.combo} 題！已自動微升下一題難度`;
       }
     } else if (!ok && session.wrongStreak >= 2 && session.easierPool.length && nextStandaloneIdx !== -1) {
       const easier = session.easierPool.shift();
       if (easier) {
         session.questions[nextStandaloneIdx] = easier;
+        recomputeWarmupLinks(session.questions);
         session.adaptiveNote = '🌱 別擔心，下一題已微調為基礎鞏固題！';
       }
     } else {
@@ -3481,6 +3823,8 @@
     };
     $$('[data-close-backdrop]').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) hideModal(m.id); }));
     document.addEventListener('click', (e) => {
+      const wh = e.target.closest?.('[data-speak-warmup]');
+      if (wh?.dataset.speakWarmup) { e.stopPropagation(); speakWord(wh.dataset.speakWarmup, 1.08); return; }
       if (e.target.closest?.('button.opt') || e.target.closest?.('.match-tile') || e.target.closest?.('.wb-tile')) return;
       const tok = e.target.closest?.('.word-token');
       if (tok?.dataset.lookup) { e.stopPropagation(); openWordPopup(tok.dataset.lookup); }
@@ -3542,9 +3886,9 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v303')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v310')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v303', '1');
+          sessionStorage.setItem('sw_reloaded_v310', '1');
           location.reload();
         }
       });

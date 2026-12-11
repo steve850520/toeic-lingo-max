@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toeic-lingo-max-ios-v3.0.3';
+const CACHE_NAME = 'toeic-lingo-max-ios-v3.1.0';
 const APP_SHELL = [
   './',
   './index.html',

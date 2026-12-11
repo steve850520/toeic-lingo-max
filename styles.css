@@ -669,11 +669,35 @@ a:hover { text-decoration: underline; }
 /* Interactive Word Tokens */
 .word-token {
   border-bottom: 1.5px dotted var(--text-4);
-  cursor: pointer; border-radius: 2px; padding: 0;
+  cursor: pointer; border-radius: 3px; padding: 0 1px;
   transition: background .12s, border-color .12s;
 }
 .word-token.unfamiliar { border-bottom-color: var(--amber); }
+.word-token.warmup-word {
+  border-bottom: 2px solid var(--green);
+  background: rgba(88, 204, 2, 0.11);
+  font-weight: 800;
+}
 .word-token:hover, .word-token:active { background: var(--sky-soft); border-bottom-color: var(--sky); color: var(--sky-text); }
+
+/* Contextual Warmup Reinforcement Badges */
+.warmup-link-box {
+  margin-top: 4px; padding-top: 8px;
+  border-top: 1px dashed var(--green-border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.warmup-chip-row {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.warmup-hit-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 10px;
+  background: var(--surface); color: var(--text);
+  border: 1.5px solid var(--green-border);
+  font-size: 12px; font-weight: 800;
+  cursor: pointer; transition: transform .08s, background .12s;
+}
+.warmup-hit-chip:active { transform: scale(0.97); background: var(--sky-soft); }
 
 /* Modals (iOS Sheet on Mobile, Centered Card on Desktop) */
 .modal-backdrop {
