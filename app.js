@@ -321,7 +321,8 @@
     vocabQuery: ''
   };
 
-  let state = { ...DEF };
+  const cloneDef = () => JSON.parse(JSON.stringify(DEF));
+  let state = cloneDef();
   let seenSet = new Set();
   let seenIndexMap = new Map();
   let BANK = [];
@@ -392,7 +393,7 @@
           if (raw) break;
         }
       }
-      if (raw) state = { ...DEF, ...JSON.parse(raw) };
+      if (raw) state = { ...cloneDef(), ...JSON.parse(raw) };
     } catch {}
     if (!Array.isArray(state.seenQuestions)) state.seenQuestions = [];
     if (!Array.isArray(state.mistakes)) state.mistakes = [];
@@ -427,8 +428,17 @@
 
   function applyTheme() {
     document.documentElement.classList.toggle('dark', Boolean(state.darkMode));
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', state.darkMode ? '#131c31' : '#ffffff');
+    const color = state.darkMode ? '#131c31' : '#ffffff';
+    $$('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color));
+  }
+
+  function toggleMasteredWord(w) {
+    const was = state.masteredVocab.includes(w);
+    state.masteredVocab = was ? state.masteredVocab.filter((k) => k !== w) : [...state.masteredVocab, w];
+    _lastVocab = { w, was };
+    save();
+    $$(`.word-token[data-lookup="${w}"]`).forEach((tok) => tok.classList.toggle('unfamiliar', was));
+    return !was;
   }
 
   function touchStreak() {
@@ -779,46 +789,92 @@
   function googleNeuralTtsUrl(text, overrideAccent = null) {
     const accent = resolveAccent(overrideAccent);
     const tl = accent === 'en-GB' ? 'en-gb' : accent === 'en-AU' ? 'en-au' : 'en-us';
-    return `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${tl}&q=${encodeURIComponent(text.slice(0, 190))}`;
+    return `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${tl}&q=${encodeURIComponent(text.slice(0, 195))}`;
   }
 
-  // Pre-warm word audio in background when Word-Match or Flashcards appear for 0ms instant tap!
-  function preloadWordsAudio(words = []) {
-    if (!navigator.onLine) return;
-    for (const raw of words) {
-      const clean = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
-      if (!clean || _preloadAudioPool.has(clean)) continue;
-      const url = _oxfordMissSet.has(clean) ? googleNeuralTtsUrl(clean) : oxfordWordUrl(clean);
-      const a = new Audio();
-      a.preload = 'auto';
-      a.onerror = () => {
-        _oxfordMissSet.add(clean);
-        a.onerror = null;
-        a.src = googleNeuralTtsUrl(clean);
-      };
-      a.src = url;
-      _preloadAudioPool.set(clean, true);
-      if (_preloadAudioPool.size > 80) {
-        const firstKey = _preloadAudioPool.keys().next().value;
-        _preloadAudioPool.delete(firstKey);
+  // Abbreviation-safe & word-boundary-safe TTS chunker: NEVER truncates long passages or breaks on "Mr./Ms./Dr./4.0"!
+  function splitTtsChunks(rawText, maxLen = 168) {
+    const clean = String(rawText || '')
+      .replace(/\b(?:M[12]?|W[12]?|Man|Woman|Speaker\s*\d?)\s*:\s*/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) return [];
+    if (clean.length <= maxLen) return [clean];
+
+    // Protect common titles & decimals from false sentence splits
+    const DOT = '\u0007';
+    const guarded = clean
+      .replace(/\b(Mr|Ms|Mrs|Dr|Prof|St|Ave|Co|Inc|Ltd|Jr|Sr|No|vs|etc|e\.g|i\.e)\./gi, `$1${DOT}`)
+      .replace(/(\d)\.(\d)/g, `$1${DOT}$2`)
+      .replace(/\b([AP])\.M\./gi, `$1${DOT}M${DOT}`);
+
+    const rawSentences = (guarded.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [guarded])
+      .map((s) => s.replaceAll(DOT, '.').trim())
+      .filter(Boolean);
+
+    const out = [];
+    let buf = '';
+    const flushAndSplitLong = (segment) => {
+      let rem = segment.trim();
+      while (rem.length > maxLen) {
+        let cut = rem.lastIndexOf(', ', maxLen);
+        if (cut < maxLen * 0.45) cut = rem.lastIndexOf('; ', maxLen);
+        if (cut < maxLen * 0.45) cut = rem.lastIndexOf(' ', maxLen);
+        if (cut <= 0) cut = maxLen;
+        else cut += rem[cut] === ' ' ? 0 : 1;
+        out.push(rem.slice(0, cut).trim());
+        rem = rem.slice(cut).trim();
       }
+      if (rem) out.push(rem);
+    };
+
+    for (const s of rawSentences) {
+      if (s.length > maxLen) {
+        if (buf) { out.push(buf); buf = ''; }
+        flushAndSplitLong(s);
+      } else if (buf && (buf.length + 1 + s.length <= maxLen)) {
+        buf = `${buf} ${s}`;
+      } else {
+        if (buf) out.push(buf);
+        buf = s;
+      }
+    }
+    if (buf) out.push(buf);
+    return out;
+  }
+
+  function rememberPreload(key, url, fallbackOnErr = null) {
+    if (!navigator.onLine || !key || _preloadAudioPool.has(key)) return;
+    const a = new Audio();
+    a.preload = 'auto';
+    if (fallbackOnErr) {
+      a.onerror = () => { fallbackOnErr(a); };
+    }
+    a.src = url;
+    _preloadAudioPool.set(key, true);
+    if (_preloadAudioPool.size > 90) {
+      _preloadAudioPool.delete(_preloadAudioPool.keys().next().value);
     }
   }
 
-  // Pre-warm full-sentence neural audio (e.g. Word-Bank hint & Roleplay) for 0ms instant playback!
+  function preloadWordsAudio(words = []) {
+    for (const raw of words) {
+      const clean = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (!clean) continue;
+      const url = _oxfordMissSet.has(clean) ? googleNeuralTtsUrl(clean) : oxfordWordUrl(clean);
+      rememberPreload(clean, url, (a) => {
+        _oxfordMissSet.add(clean);
+        a.onerror = null;
+        a.src = googleNeuralTtsUrl(clean);
+      });
+    }
+  }
+
   function preloadSentenceAudio(text, overrideAccent = null) {
-    if (!navigator.onLine || !text) return;
-    const clean = String(text).replace(/\b(?:M[12]?|W[12]?|Man|Woman)\s*:\s*/gi, '').replace(/\s+/g, ' ').trim();
-    if (!clean || clean.length > 185) return;
-    const key = `sent:${resolveAccent(overrideAccent)}:${clean}`;
-    if (_preloadAudioPool.has(key)) return;
-    const a = new Audio();
-    a.preload = 'auto';
-    a.src = googleNeuralTtsUrl(clean, overrideAccent);
-    _preloadAudioPool.set(key, true);
-    if (_preloadAudioPool.size > 80) {
-      const firstKey = _preloadAudioPool.keys().next().value;
-      _preloadAudioPool.delete(firstKey);
+    if (!text) return;
+    const chunks = splitTtsChunks(text, 168);
+    for (const part of chunks.slice(0, 4)) {
+      rememberPreload(`sent:${resolveAccent(overrideAccent)}:${part}`, googleNeuralTtsUrl(part, overrideAccent));
     }
   }
 
@@ -893,16 +949,21 @@
     }
   }
 
-  // Natural Human Cloud TTS for full sentences (Word-Bank, Full-Sentence Read-Aloud, Roleplay, Dynamic 5,000)
+  // Natural Human Cloud TTS for full sentences & multi-sentence passages (zero word loss, pre-buffered seamless transitions!)
   function speakFallback(text, rate = 1.06, overrideAccent = null) {
     if (!text) return;
     stopAllAudio();
     const mySeq = _speechSeq;
-    const clean = String(text).replace(/\b(?:M[12]?|W[12]?|Man|Woman)\s*:\s*/gi, '').replace(/\s+/g, ' ').trim();
+    const accent = resolveAccent(overrideAccent);
+    const chunks = splitTtsChunks(text, 168);
+    if (!chunks.length) return;
     const targetRate = Math.max(0.75, Math.min(1.25, rate));
 
     if (navigator.onLine && vocabPlayer) {
-      const chunks = clean.length <= 185 ? [clean] : (clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean]).map((s) => s.trim()).filter(Boolean);
+      // Pre-warm all remaining chunks immediately so sentence 2..N play seamlessly with 0ms gap!
+      for (let i = 1; i < chunks.length; i++) {
+        rememberPreload(`sent:${accent}:${chunks[i]}`, googleNeuralTtsUrl(chunks[i], accent));
+      }
       let cIdx = 0;
       const wave = $('audio-wave');
       const st = $('audio-status-text');
@@ -914,7 +975,9 @@
           if (st) st.textContent = '播放完畢';
           return;
         }
-        const part = chunks[cIdx++];
+        const curIdx = cIdx++;
+        const part = chunks[curIdx];
+        const remainingText = chunks.slice(curIdx).join(' ');
         vocabPlayer.onloadedmetadata = () => {
           if (mySeq === _speechSeq) applyVocabPlayerRate(targetRate);
         };
@@ -923,7 +986,9 @@
           applyVocabPlayerRate(targetRate);
           _lastVoiceStatus = '🎙️ 自然真人語音';
           if (wave) wave.classList.add('playing');
-          if (st) st.textContent = `🎙️ 真人語音播放中 (${targetRate.toFixed(2)}x)`;
+          if (st) st.textContent = chunks.length > 1
+            ? `🎙️ 真人語音播放中 (${curIdx + 1}/${chunks.length} · ${targetRate.toFixed(2)}x)`
+            : `🎙️ 真人語音播放中 (${targetRate.toFixed(2)}x)`;
         };
         vocabPlayer.onended = () => {
           if (mySeq !== _speechSeq) return;
@@ -934,9 +999,9 @@
           }
         };
         vocabPlayer.onerror = () => {
-          if (mySeq === _speechSeq) speakSystemOnly(clean, targetRate, overrideAccent);
+          if (mySeq === _speechSeq) speakSystemOnly(remainingText, targetRate, accent);
         };
-        const nextUrl = googleNeuralTtsUrl(part, overrideAccent);
+        const nextUrl = googleNeuralTtsUrl(part, accent);
         if (vocabPlayer.src === nextUrl && !vocabPlayer.error && vocabPlayer.readyState >= 2) {
           try { vocabPlayer.currentTime = 0; } catch {}
         } else {
@@ -946,14 +1011,14 @@
         const p = vocabPlayer.play();
         if (p && p.catch) p.catch((err) => {
           if (mySeq !== _speechSeq || (err && err.name === 'AbortError')) return;
-          speakSystemOnly(clean, targetRate, overrideAccent);
+          speakSystemOnly(remainingText, targetRate, accent);
         });
       };
       playChunk();
       return;
     }
 
-    speakSystemOnly(clean, targetRate, overrideAccent);
+    speakSystemOnly(chunks.join(' '), targetRate, accent);
   }
 
   function speakSystemOnly(clean, rate = 1.04, overrideAccent = null) {
@@ -962,7 +1027,7 @@
     const ss = window.speechSynthesis;
     const accent = resolveAccent(overrideAccent);
     const voice = pickNaturalVoice(accent);
-    const parts = clean.length <= 170 ? [clean] : (clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean]).map((s) => s.trim()).filter(Boolean);
+    const parts = splitTtsChunks(clean, 165);
     if (ss.paused) { try { ss.resume(); } catch {} }
 
     let idx = 0;
@@ -1187,9 +1252,27 @@
       imageAlt: raw.alt || 'TOEIC Part 1 photograph',
       groupId: raw.gid || '',
       evidence: raw.ev || '',
-      evidenceLocation: raw.evLoc || '',
+      evidenceLocation: raw.evl || raw.evLoc || '',
       choiceNotes: Array.isArray(raw.cn) ? [...raw.cn] : null,
       source: 'real'
+    };
+  }
+
+  function makeDynBase(id, part, tier, tierScore, catLabel, extra) {
+    const isLis = part === '2';
+    return {
+      id,
+      part,
+      difficulty: tier === 1 ? '400' : tier === 2 ? '600' : '800',
+      tierScore,
+      skill: isLis ? 'listening' : 'reading',
+      tier,
+      weight: tier === 1 ? 45 : tier === 2 ? 65 : 80,
+      type: isLis ? 'listening' : 'choice',
+      tag: catLabel,
+      answer: 0,
+      source: 'dynamic',
+      ...extra
     };
   }
 
@@ -1201,119 +1284,88 @@
       const [tEn, tZh] = B5K.time[rem % 8];
       const aux = ['will', 'must', 'should', 'plans to'][idx % 4];
       const auxZh = ['將會', '必須', '應該', '計畫要'][idx % 4];
-      const prompt = `${sEn} ${aux} ______ ${f[4]} ${tEn}.`;
-      const fullEn = `${sEn} ${aux} ${f[0]} ${f[4]} ${tEn}.`;
-      const zh = `${sZh}${auxZh}${tZh}${f[6]}${f[5]}。`;
-      return {
-        id: `b5k_g_${idx}`, part: '5', difficulty: f[7] === 1 ? '400' : f[7] === 2 ? '600' : '800',
-        tierScore: f[7] === 1 ? 400 : f[7] === 2 ? 600 : 780,
-        skill: 'reading', tier: f[7], weight: f[7] === 1 ? 45 : f[7] === 2 ? 65 : 80, type: 'choice',
-        tag: `5000 動態題庫 #${idx + 1} · Part 5 詞性文法`,
-        prompt, fullEn, zhTranslation: zh,
+      return makeDynBase(`b5k_g_${idx}`, '5', f[7], f[7] === 1 ? 400 : f[7] === 2 ? 600 : 780, `5000 動態題庫 #${idx + 1} · Part 5 詞性文法`, {
+        prompt: `${sEn} ${aux} ______ ${f[4]} ${tEn}.`,
+        fullEn: `${sEn} ${aux} ${f[0]} ${f[4]} ${tEn}.`,
+        zhTranslation: `${sZh}${auxZh}${tZh}${f[6]}${f[5]}。`,
         options: [f[0], f[1], f[2], f[3]],
-        optionZh: [
-          `v. ${f[6]}（原形動詞）`,
-          `n. ${f[6]}（名詞型態）`,
-          `adj./Vpp 已${f[6]}的（分詞）`,
-          `adv./V-ing ${f[6]}（副詞或動名詞）`
-        ],
-        answer: 0,
+        optionZh: [`v. ${f[6]}（原形動詞）`, `n. ${f[6]}（名詞型態）`, `adj./Vpp 已${f[6]}的（分詞）`, `adv./V-ing ${f[6]}（副詞或動名詞）`],
         explanation: `「${aux}」後必接原形動詞「${f[0]}（${f[6]}）」。`,
-        choiceNotes: [
-          `正解：${f[0]} 為原形動詞，置於 ${aux} 後文法完全正確。`,
-          `${f[1]} 為名詞型態，不可接於助動詞後。`,
-          `${f[2]} 為形容詞/過去分詞，不符格位。`,
-          `${f[3]} 為副詞/動名詞，不符格位。`
-        ],
-        source: 'dynamic'
-      };
-    } else if (idx < 4000) {
+        choiceNotes: [`正解：${f[0]} 為原形動詞，置於 ${aux} 後文法完全正確。`, `${f[1]} 為名詞型態，不可接於助動詞後。`, `${f[2]} 為形容詞/過去分詞，不符格位。`, `${f[3]} 為副詞/動名詞，不符格位。`]
+      });
+    }
+    if (idx < 4000) {
       const vL = idx - 3000;
       const v = B5K.vs[Math.floor(vL / 50)];
       const rem = vL % 50;
       const [eEn, eZh] = B5K.ev[Math.floor(rem / 5)];
       const [lEn, lZh] = B5K.loc[rem % 5];
-      const p = v[4].replace('{ev}', eEn).replace('{loc}', lEn);
-      const fullEn = p.replace('______', v[0]);
-      const zh = v[5].replace('{evZh}', eZh).replace('{locZh}', lZh);
-      return {
-        id: `b5k_v_${idx}`, part: '5', difficulty: v[6] === 1 ? '400' : v[6] === 2 ? '600' : '800',
-        tierScore: v[6] === 1 ? 440 : v[6] === 2 ? 640 : 810,
-        skill: 'reading', tier: v[6], weight: v[6] === 1 ? 45 : v[6] === 2 ? 65 : 80, type: 'choice',
-        tag: `5000 動態題庫 #${idx + 1} · Part 5 商務字彙`,
-        prompt: p, fullEn, zhTranslation: zh,
+      const prompt = v[4].replace('{ev}', eEn).replace('{loc}', lEn);
+      return makeDynBase(`b5k_v_${idx}`, '5', v[6], v[6] === 1 ? 440 : v[6] === 2 ? 640 : 810, `5000 動態題庫 #${idx + 1} · Part 5 商務字彙`, {
+        prompt,
+        fullEn: prompt.replace('______', v[0]),
+        zhTranslation: v[5].replace('{evZh}', eZh).replace('{locZh}', lZh),
         options: [v[0], ...v[1]],
         optionZh: [v[2], ...v[3]],
-        answer: 0,
         explanation: `依語意選「${v[0]}（${v[2]}）」。`,
-        choiceNotes: [
-          `正解：${v[0]}（${v[2]}）最符合商務語境。`,
-          `${v[1][0]}（${v[3][0]}）與句意不符。`,
-          `${v[1][1]}（${v[3][1]}）與句意不符。`,
-          `${v[1][2]}（${v[3][2]}）與句意不符。`
-        ],
-        source: 'dynamic'
-      };
-    } else {
-      const pL = idx - 4000;
-      const tI = Math.floor(pL / 100);
-      const rem = pL % 100;
-      const eI = Math.floor(rem / 10);
-      const lI = Math.floor((rem % 10) / 2);
-      const vr = rem % 2;
-      const [eEn, eZh] = B5K.ev[eI];
-      const [lEn, lZh] = B5K.loc[lI];
-      const [sEn, sZh] = B5K.subj[(eI * 2 + lI + vr * 11 + tI) % B5K.subj.length];
-      const [dEn, dZh] = vr ? ['next Tuesday', '下週二'] : ['this Friday', '這週五'];
-      const [flEn, flZh] = vr ? ['fifth floor', '五樓'] : ['third floor', '三樓'];
-      const t = B5K.p2[tI];
-      const rep = (s) => s.replace('{ev}', eEn).replace('{loc}', lEn).replace('{subj}', sEn).replace('{day}', dEn).replace('{floor}', flEn);
-      const repZ = (s) => s.replace('{evZh}', eZh).replace('{locZh}', lZh).replace('{subjZh}', sZh).replace('{dayZh}', dZh).replace('{floorZh}', flZh);
-      const qEn = rep(t[0]);
-      const qZh = repZ(t[1]);
-      const a0 = rep(t[2]), a0Zh = repZ(t[3]);
-      const a1 = rep(t[4]), a1Zh = repZ(t[5]);
-      const a2 = rep(t[6]), a2Zh = repZ(t[7]);
-      return {
-        id: `b5k_l_${idx}`, part: '2', difficulty: t[9] === 1 ? '400' : t[9] === 2 ? '600' : '800',
-        tierScore: t[9] === 1 ? 410 : t[9] === 2 ? 610 : 790,
-        skill: 'listening', tier: t[9], weight: t[9] === 1 ? 45 : t[9] === 2 ? 65 : 80, type: 'listening',
-        tag: `5000 動態題庫 #${idx + 1} · Part 2 聽力`,
-        audioText: qEn,
-        audioTranslation: qZh,
-        fullEn: `${qEn} — ${a0}`,
-        prompt: '請點擊播放鍵聆聽問句，並選出最適合的回應：',
-        zhTranslation: `問：${qZh} 答：${a0Zh}`,
-        answerTranslation: a0Zh,
-        options: [a0, a1, a2],
-        optionZh: [a0Zh, a1Zh, a2Zh],
-        answer: 0,
-        explanation: `${t[8]}`,
-        source: 'dynamic'
-      };
+        choiceNotes: [`正解：${v[0]}（${v[2]}）最符合商務語境。`, ...v[1].map((w, i) => `${w}（${v[3][i]}）與句意不符。`)]
+      });
     }
+    const pL = idx - 4000, tI = Math.floor(pL / 100), rem = pL % 100;
+    const eI = Math.floor(rem / 10), lI = Math.floor((rem % 10) / 2), vr = rem % 2;
+    const [eEn, eZh] = B5K.ev[eI], [lEn, lZh] = B5K.loc[lI];
+    const [sEn, sZh] = B5K.subj[(eI * 2 + lI + vr * 11 + tI) % B5K.subj.length];
+    const [dEn, dZh] = vr ? ['next Tuesday', '下週二'] : ['this Friday', '這週五'];
+    const [flEn, flZh] = vr ? ['fifth floor', '五樓'] : ['third floor', '三樓'];
+    const t = B5K.p2[tI];
+    const rep = (s) => s.replace('{ev}', eEn).replace('{loc}', lEn).replace('{subj}', sEn).replace('{day}', dEn).replace('{floor}', flEn);
+    const repZ = (s) => s.replace('{evZh}', eZh).replace('{locZh}', lZh).replace('{subjZh}', sZh).replace('{dayZh}', dZh).replace('{floorZh}', flZh);
+    const qEn = rep(t[0]), qZh = repZ(t[1]), a0 = rep(t[2]), a0Zh = repZ(t[3]);
+    return makeDynBase(`b5k_l_${idx}`, '2', t[9], t[9] === 1 ? 410 : t[9] === 2 ? 610 : 790, `5000 動態題庫 #${idx + 1} · Part 2 聽力`, {
+      audioText: qEn,
+      audioTranslation: qZh,
+      fullEn: `${qEn} — ${a0}`,
+      prompt: '請點擊播放鍵聆聽問句，並選出最適合的回應：',
+      zhTranslation: `問：${qZh} 答：${a0Zh}`,
+      answerTranslation: a0Zh,
+      options: [a0, rep(t[4]), rep(t[6])],
+      optionZh: [a0Zh, repZ(t[5]), repZ(t[7])],
+      explanation: `${t[8]}`
+    });
   }
 
-  function randomizeQuestion(q) {
+  function permuteQuestionOptions(q, targetIdx = null) {
+    if (!q || !Array.isArray(q.options) || q.options.length < 2) return { ...q };
     const c = { ...q };
     if (c.type === 'word_match' || c.type === 'word_bank') return c;
-    // Keep Part 1 & Part 2 choices aligned with studio MP3 order when studio MP3 exists!
     if (c.audioFile && (c.part === '1' || c.part === '2')) return c;
-    if (Array.isArray(c.options) && c.options.length) {
-      const items = c.options.map((text, orig) => ({
-        text,
-        ok: orig === c.answer,
-        zh: Array.isArray(c.optionZh) ? c.optionZh[orig] : '',
-        note: Array.isArray(c.choiceNotes) ? c.choiceNotes[orig] : null
-      }));
-      const sh = shuffle(items);
-      c.options = sh.map((x) => x.text);
-      c.optionZh = sh.map((x) => x.zh || '');
-      c.answer = sh.findIndex((x) => x.ok);
-      if (Array.isArray(c.choiceNotes)) c.choiceNotes = sh.map((x) => x.note || '');
+    if (targetIdx !== null && (targetIdx < 0 || targetIdx >= c.options.length || c.answer === targetIdx)) return c;
+
+    const rows = c.options.map((text, i) => ({
+      text,
+      ok: i === c.answer,
+      zh: Array.isArray(c.optionZh) ? (c.optionZh[i] || '') : '',
+      note: Array.isArray(c.choiceNotes) ? (c.choiceNotes[i] || '') : ''
+    }));
+
+    let ordered;
+    if (targetIdx === null) {
+      ordered = shuffle(rows);
+    } else {
+      const okRow = rows.find((r) => r.ok);
+      const rest = shuffle(rows.filter((r) => !r.ok));
+      let ri = 0;
+      ordered = rows.map((_, i) => (i === targetIdx ? okRow : rest[ri++]));
     }
+    c.options = ordered.map((r) => r.text);
+    c.optionZh = ordered.map((r) => r.zh);
+    c.answer = ordered.findIndex((r) => r.ok);
+    if (Array.isArray(c.choiceNotes)) c.choiceNotes = ordered.map((r) => r.note);
     return c;
   }
+
+  const randomizeQuestion = (q) => permuteQuestionOptions(q, null);
+  const moveQuestionAnswerTo = (q, targetIdx) => permuteQuestionOptions(q, targetIdx);
 
   function shortQuestionKindLabel(q) {
     if (!q) return '實戰';
@@ -1446,29 +1498,18 @@
       if (qCands.length) tryPick(qCands[0]);
     }
 
-    // Pass 2: Any remaining non-trivial words from upcoming questions
+    // Pass 2: Remaining words appearing directly in upcoming questions (non-trivial prioritized first)
     if (picked.length < 4) {
-      const restNonTrivial = [...wordStats.values()]
-        .filter((c) => c.isNonTrivial && !pickedKeys.has(c.key) && !usedZh.has(c.shortZh))
-        .sort((a, b) => b.bestScore - a.bestScore);
-      for (const c of restNonTrivial) {
-        if (picked.length >= 4) break;
-        tryPick(c);
-      }
-    }
-
-    // Pass 3: Allow basic words that DO appear in the upcoming questions (still 100% context-linked!)
-    if (picked.length < 4) {
-      const restAnyInLesson = [...wordStats.values()]
+      const restInLesson = [...wordStats.values()]
         .filter((c) => !pickedKeys.has(c.key) && !usedZh.has(c.shortZh))
-        .sort((a, b) => b.bestScore - a.bestScore);
-      for (const c of restAnyInLesson) {
+        .sort((a, b) => (Number(b.isNonTrivial) - Number(a.isNonTrivial)) || (b.bestScore - a.bestScore));
+      for (const c of restInLesson) {
         if (picked.length >= 4) break;
         tryPick(c);
       }
     }
 
-    // Pass 4: Emergency safety top-up from section guide words or target-level VOCAB
+    // Pass 3: Emergency safety top-up from section guide words or target-level VOCAB
     if (picked.length < 4) {
       const guideEntries = (fallbackGuideWords || []).filter((k) => VOCAB[k]).map((k) => [k, VOCAB[k]]);
       const backupPool = [...guideEntries, ...shuffle(Object.entries(VOCAB).filter(([k, v]) => k.length >= 4 && v.zh && Math.abs((v.sc || 450) - targetScore) <= 160))];
@@ -1484,20 +1525,31 @@
     }
 
     if (picked.length < 4) return null;
+    return makeWordMatchItem(
+      '🧩 課前關鍵單字預習',
+      '先配對本關稍後題目會出現的 4 個關鍵字，等一下聽力與作答印象更深！',
+      picked,
+      targetScore,
+      '這 4 個單字都會在接下來的題目中實戰登場，留意它們在句中的用法！'
+    );
+  }
+
+  function makeWordMatchItem(tag, prompt, pairs, tierScore, explanation, extra = {}) {
     return {
       id: `duo_match_${Date.now()}_${Math.floor(Math.random() * 999)}`,
       type: 'word_match',
       part: '5',
       skill: 'reading',
-      tierScore: targetScore,
+      tierScore,
       weight: 45,
-      tag: '🧩 課前關鍵單字預習',
-      prompt: '先配對本關稍後題目會出現的 4 個關鍵字，等一下聽力與作答印象更深！',
-      pairs: picked,
+      tag,
+      prompt,
+      pairs,
       leftOrder: shuffle([0, 1, 2, 3]),
       rightOrder: shuffle([0, 1, 2, 3]),
-      zhTranslation: picked.map((p) => `${p.word}＝${p.fullZh}`).join(' ｜ '),
-      explanation: '這 4 個單字都會在接下來的題目中實戰登場，留意它們在句中的用法！'
+      zhTranslation: pairs.map((p) => `${p.word}＝${p.fullZh}`).join(' ｜ '),
+      explanation,
+      ...extra
     };
   }
 
@@ -1779,18 +1831,10 @@
 
     // Tier 2: Check 5,000 Dynamic Bank (B5K.gf & B5K.vs) for an unseen dynamic business sentence testing this word!
     const gfIdx = B5K.gf.findIndex((f) => f[0] === targetWord || f[0] === rootKey);
-    if (gfIdx !== -1) {
-      const dynIdx = gfIdx * 200 + Math.floor(Math.random() * 200);
-      const dynQ = getDynamicQuestionByIndex(dynIdx);
-      if (!excludeIds.has(dynQ.id)) {
-        excludeIds.add(dynQ.id);
-        return decorateNewQ(dynQ);
-      }
-    }
-    const vsIdx = B5K.vs.findIndex((v) => v[0] === targetWord || v[0] === rootKey);
-    if (vsIdx !== -1) {
-      const dynIdx = 3000 + vsIdx * 50 + Math.floor(Math.random() * 50);
-      const dynQ = getDynamicQuestionByIndex(dynIdx);
+    const vsIdx = gfIdx === -1 ? B5K.vs.findIndex((v) => v[0] === targetWord || v[0] === rootKey) : -1;
+    const dynBaseIdx = gfIdx !== -1 ? gfIdx * 200 + Math.floor(Math.random() * 200) : vsIdx !== -1 ? 3000 + vsIdx * 50 + Math.floor(Math.random() * 50) : -1;
+    if (dynBaseIdx !== -1) {
+      const dynQ = getDynamicQuestionByIndex(dynBaseIdx);
       if (!excludeIds.has(dynQ.id)) {
         excludeIds.add(dynQ.id);
         return decorateNewQ(dynQ);
@@ -1833,36 +1877,19 @@
     if (tipMatch && new RegExp(`\\b${targetWord}\\b`, 'i').test(tipMatch[1])) {
       const phraseEn = tipMatch[1].trim();
       const phraseZh = tipMatch[2].trim();
-      const clozePhrase = phraseEn.replace(new RegExp(`\\b${targetWord}\\b`, 'i'), '______');
-      prompt = `During the meeting, the coordinator emphasized the need for ${clozePhrase}.`;
+      prompt = `During the meeting, the coordinator emphasized the need for ${phraseEn.replace(new RegExp(`\\b${targetWord}\\b`, 'i'), '______')}.`;
       fullEn = `During the meeting, the coordinator emphasized the need for ${phraseEn}.`;
       zhTranslation = `在會議中，協調員強調了對「${phraseZh}」的需求。`;
-    } else if (pos.startsWith('v')) {
-      const vFrames = [
-        [`To express "${shortZh}" in a business report: The project team plans to ______ the procedure next week.`, `The project team plans to ${targetWord} the procedure next week.`, `專案團隊計畫下週「${shortZh}」該項作業流程。`],
-        [`Which verb best conveys "${shortZh}"? Management decided to ______ the proposal after careful review.`, `Management decided to ${targetWord} the proposal after careful review.`, `管理層在仔細審核後，決定「${shortZh}」該項提案。`]
-      ];
-      [prompt, fullEn, zhTranslation] = vFrames[Math.floor(Math.random() * vFrames.length)];
-    } else if (pos.startsWith('adj')) {
-      const adjFrames = [
-        [`Which adjective means "${shortZh}" in this context? The director requested a more ______ plan for next quarter.`, `The director requested a more ${targetWord} plan for next quarter.`, `總監要求針對下一季提出更「${shortZh}」的計畫。`],
-        [`Choose the word meaning "${shortZh}": All supervisors agreed that the update was ______ for daily operations.`, `All supervisors agreed that the update was ${targetWord} for daily operations.`, `所有主管都同意這項更新對日常營運而言是「${shortZh}」。`]
-      ];
-      [prompt, fullEn, zhTranslation] = adjFrames[Math.floor(Math.random() * adjFrames.length)];
-    } else if (pos.startsWith('adv')) {
-      prompt = `Choose the adverb meaning "${shortZh}": The staff handled the client's inquiry ______ this morning.`;
-      fullEn = `The staff handled the client's inquiry ${targetWord} this morning.`;
-      zhTranslation = `員工今天早上「${shortZh}」處理了客戶的詢問。`;
-    } else if (pos.startsWith('prep') || pos.startsWith('conj')) {
-      prompt = `Choose the word best expressing "${shortZh}": Please review the updated schedule ______ Friday's briefing.`;
-      fullEn = `Please review the updated schedule ${targetWord} Friday's briefing.`;
-      zhTranslation = `請配合週五簡報（「${shortZh}」）檢視更新後的時程表。`;
     } else {
-      const nFrames = [
-        [`Which word means "${shortZh}" in the following sentence? The article discussed the role of ______ in modern workplaces.`, `The article discussed the role of ${targetWord} in modern workplaces.`, `這篇文章探討了「${shortZh}」在現代職場中的角色。`],
-        [`Choose the noun meaning "${shortZh}": The briefing highlighted several key points regarding ______.`, `The briefing highlighted several key points regarding ${targetWord}.`, `這場簡報強調了幾項關於「${shortZh}」的重點。`]
-      ];
-      [prompt, fullEn, zhTranslation] = nFrames[Math.floor(Math.random() * nFrames.length)];
+      const frameMap = {
+        v: [`Which verb best conveys "${shortZh}"? Management decided to ______ the proposal after careful review.`, `Management decided to ${targetWord} the proposal after careful review.`, `管理層在仔細審核後，決定「${shortZh}」該項提案。`],
+        adj: [`Which adjective means "${shortZh}" in this context? The director requested a more ______ plan for next quarter.`, `The director requested a more ${targetWord} plan for next quarter.`, `總監要求針對下一季提出更「${shortZh}」的計畫。`],
+        adv: [`Choose the adverb meaning "${shortZh}": The staff handled the client's inquiry ______ this morning.`, `The staff handled the client's inquiry ${targetWord} this morning.`, `員工今天早上「${shortZh}」處理了客戶的詢問。`],
+        prep: [`Choose the word best expressing "${shortZh}": Please review the updated schedule ______ Friday's briefing.`, `Please review the updated schedule ${targetWord} Friday's briefing.`, `請配合週五簡報（「${shortZh}」）檢視更新後的時程表。`],
+        n: [`Choose the noun meaning "${shortZh}": The briefing highlighted several key points regarding ______.`, `The briefing highlighted several key points regarding ${targetWord}.`, `這場簡報強調了幾項關於「${shortZh}」的重點。`]
+      };
+      const key = pos.startsWith('v') ? 'v' : pos.startsWith('adj') ? 'adj' : pos.startsWith('adv') ? 'adv' : (pos.startsWith('prep') || pos.startsWith('conj')) ? 'prep' : 'n';
+      [prompt, fullEn, zhTranslation] = frameMap[key];
     }
 
     const synId = `duo_focus_${targetWord}_${Date.now()}_${Math.floor(Math.random() * 999)}`;
@@ -1913,68 +1940,33 @@
     }
 
     const pack = [];
-    // If 2+ unfamiliar words were picked, prepend a custom 4-pair memory match featuring those exact unfamiliar words!
     if (wordInfos.length >= 2) {
       const pairs = [];
       const usedPairWords = new Set();
       const usedPairZh = new Set();
-      for (const info of wordInfos) {
-        if (pairs.length >= 4) break;
-        const sm = String(info.zh || info.fullZh || '').split(/[；;，,]/)[0].trim();
-        if (!usedPairWords.has(info.word) && sm && !usedPairZh.has(sm)) {
-          usedPairWords.add(info.word);
-          usedPairZh.add(sm);
-          pairs.push({
-            word: info.word,
-            zh: sm,
-            fullZh: info.fullZh || sm,
-            tip: VOCAB[info.rootKey]?.tip || '',
-            appearLabels: []
-          });
-        }
-      }
-      // Top up to 4 pairs from saved focusWords or upcoming newChoiceQs vocab if user only picked 2-3 words
-      if (pairs.length < 4) {
-        for (const fw of state.focusWords) {
-          if (pairs.length >= 4) break;
-          const sm = String(fw.zh || fw.fullZh || '').split(/[；;，,]/)[0].trim();
-          if (!usedPairWords.has(fw.word) && sm && !usedPairZh.has(sm)) {
-            usedPairWords.add(fw.word);
-            usedPairZh.add(sm);
-            pairs.push({ word: fw.word, zh: sm, fullZh: fw.fullZh || sm, tip: '', appearLabels: [] });
-          }
-        }
-      }
+      const addPair = (w, zhRaw, fullRaw, tip = '') => {
+        if (pairs.length >= 4 || usedPairWords.has(w)) return;
+        const sm = String(zhRaw || fullRaw || '').split(/[；;，,]/)[0].trim();
+        if (!sm || usedPairZh.has(sm)) return;
+        usedPairWords.add(w);
+        usedPairZh.add(sm);
+        pairs.push({ word: w, zh: sm, fullZh: fullRaw || sm, tip, appearLabels: [] });
+      };
+      for (const info of wordInfos) addPair(info.word, info.zh, info.fullZh, VOCAB[info.rootKey]?.tip || '');
+      for (const fw of state.focusWords) addPair(fw.word, fw.zh, fw.fullZh);
       if (pairs.length < 4) {
         const extraMatch = buildContextualWordMatch(newChoiceQs, estScore());
-        if (extraMatch) {
-          for (const ep of extraMatch.pairs) {
-            if (pairs.length >= 4) break;
-            if (!usedPairWords.has(ep.word) && !usedPairZh.has(ep.zh)) {
-              usedPairWords.add(ep.word);
-              usedPairZh.add(ep.zh);
-              pairs.push(ep);
-            }
-          }
-        }
+        if (extraMatch) for (const ep of extraMatch.pairs) addPair(ep.word, ep.zh, ep.fullZh, ep.tip);
       }
       if (pairs.length === 4) {
-        pack.push({
-          id: `duo_focus_match_${Date.now()}`,
-          type: 'word_match',
-          part: '5',
-          skill: 'reading',
-          tierScore: estScore(),
-          weight: 45,
-          _isFocusNewQ: true,
-          tag: '🧩 剛勾選生字強化配對',
-          prompt: '先把剛才勾選看不懂的單字配對記熟，馬上用全新題目驗收！',
+        pack.push(makeWordMatchItem(
+          '🧩 剛勾選生字強化配對',
+          '先把剛才勾選看不懂的單字配對記熟，馬上用全新題目驗收！',
           pairs,
-          leftOrder: shuffle([0, 1, 2, 3]),
-          rightOrder: shuffle([0, 1, 2, 3]),
-          zhTranslation: pairs.map((p) => `${p.word}＝${p.fullZh}`).join(' ｜ '),
-          explanation: '配對記熟後，接下來的全新題目就會考這幾個單字！'
-        });
+          estScore(),
+          '配對記熟後，接下來的全新題目就會考這幾個單字！',
+          { _isFocusNewQ: true }
+        ));
       }
     }
 
@@ -1983,19 +1975,22 @@
   }
 
   /* -------------------- True Zero-Repeat LRU & Adaptive Sampler -------------------- */
-  function sampleAdaptiveQuestions({ parts = ['all'], targetScore = 500, count = 6, excludeIds = new Set() }) {
+  function sampleAdaptiveQuestions({ parts = ['all'], targetScore = 500, count = 6, excludeIds = new Set(), preferMp3 = false }) {
     if (!BANK.length) return sampleDynamic('all', count, 3);
     const wantAll = parts.includes('all');
     const partSet = new Set(parts.map(String));
     const recentBlock = new Set(state.seenQuestions.slice(-220));
+    const mp3Guard = (q) => !preferMp3 || !['1', '2', '3', '4'].includes(String(q.p)) || Boolean(q.af);
 
-    let basePool = BANK.filter((q) => !excludeIds.has(q.id) && (wantAll || partSet.has(String(q.p))));
-    // If narrow part pool (like Part 1's 25 items) has zero unseen items left, gracefully blend adjacent listening/reading parts so repeats NEVER happen!
+    let basePool = BANK.filter((q) => !excludeIds.has(q.id) && (wantAll || partSet.has(String(q.p))) && mp3Guard(q));
+    if (!basePool.length) {
+      basePool = BANK.filter((q) => !excludeIds.has(q.id) && (wantAll || partSet.has(String(q.p))));
+    }
     const unseenInBase = basePool.filter((q) => !seenSet.has(q.id));
     if (unseenInBase.length < count && !wantAll) {
       const isLis = [...partSet].some((p) => ['1', '2', '3', '4'].includes(p));
       const expandedParts = isLis ? new Set(['1', '2', '3', '4']) : new Set(['5', '6', '7']);
-      const extraUnseen = BANK.filter((q) => !excludeIds.has(q.id) && !partSet.has(String(q.p)) && expandedParts.has(String(q.p)) && !seenSet.has(q.id));
+      const extraUnseen = BANK.filter((q) => !excludeIds.has(q.id) && !partSet.has(String(q.p)) && expandedParts.has(String(q.p)) && !seenSet.has(q.id) && mp3Guard(q));
       basePool = [...basePool, ...extraUnseen];
     }
 
@@ -2148,13 +2143,13 @@
   function buildPlacementSet() {
     const ex = new Set();
     return [
-      ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: 380, count: 1, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 360, count: 2, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 620, count: 1, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: 550, count: 1, excludeIds: ex }).slice(0, 1),
-      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: 780, count: 1, excludeIds: ex }).slice(0, 1),
+      ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: 380, count: 1, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 360, count: 2, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 620, count: 1, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: 550, count: 1, excludeIds: ex, preferMp3: true }).slice(0, 1),
+      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: 780, count: 1, excludeIds: ex, preferMp3: true }).slice(0, 1),
       ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 360, count: 2, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 600, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 640, count: 2, excludeIds: ex }),
       ...sampleAdaptiveQuestions({ parts: ['6'], targetScore: 650, count: 1, excludeIds: ex }).slice(0, 1),
       ...sampleAdaptiveQuestions({ parts: ['7'], targetScore: 820, count: 1, excludeIds: ex }).slice(0, 1)
     ].slice(0, 12);
@@ -2164,10 +2159,10 @@
     const ex = new Set();
     const target = estScore();
     return [
-      ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: target, count: 2, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: target, count: 2, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: target, count: 3, excludeIds: ex }).slice(0, 3),
-      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: target, count: 3, excludeIds: ex }).slice(0, 3),
+      ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: target, count: 2, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: target, count: 2, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: target, count: 3, excludeIds: ex, preferMp3: true }).slice(0, 3),
+      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: target, count: 3, excludeIds: ex, preferMp3: true }).slice(0, 3),
       ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: target, count: 3, excludeIds: ex }),
       ...sampleAdaptiveQuestions({ parts: ['6'], targetScore: target, count: 4, excludeIds: ex }).slice(0, 4),
       ...sampleAdaptiveQuestions({ parts: ['7'], targetScore: target, count: 3, excludeIds: ex }).slice(0, 3)
@@ -2752,9 +2747,7 @@
       if (!wrap) return;
       wrap.querySelectorAll('.vs-b').forEach((b) => (b.onclick = () => speakWord(b.dataset.vs, 1.08)));
       wrap.querySelectorAll('.vm-b').forEach((b) => (b.onclick = () => {
-        const w = b.dataset.vm;
-        state.masteredVocab = state.masteredVocab.includes(w) ? state.masteredVocab.filter((x) => x !== w) : [...state.masteredVocab, w];
-        save();
+        toggleMasteredWord(b.dataset.vm);
         if (typeof c._renderVocabGrid === 'function') { wrap.innerHTML = c._renderVocabGrid(); bindVocabGridButtons(); }
       }));
     };
@@ -2784,11 +2777,7 @@
       const cur = flashcardState.list[flashcardState.idx];
       if (cur && $('fc-speak')) $('fc-speak').onclick = () => speakWord(cur[0], 1.08);
       if (cur && $('fc-slow')) $('fc-slow').onclick = () => speakWord(cur[0], 0.80);
-      if (cur && $('fc-master')) $('fc-master').onclick = () => {
-        const w = cur[0];
-        state.masteredVocab = state.masteredVocab.includes(w) ? state.masteredVocab.filter((x) => x !== w) : [...state.masteredVocab, w];
-        save(); renderReview();
-      };
+      if (cur && $('fc-master')) $('fc-master').onclick = () => { toggleMasteredWord(cur[0]); renderReview(); };
       if ($('fc-prev')) $('fc-prev').onclick = () => {
         flashcardState.idx = (flashcardState.idx - 1 + flashcardState.list.length) % flashcardState.list.length;
         flashcardState.flipped = false; renderReview();
@@ -2996,7 +2985,7 @@
     $('imp-ok').onclick = () => {
       try {
         const p = JSON.parse($('imp-txt').value.trim());
-        state = { ...DEF, ...p }; rebuildSeenMaps(); applyTheme(); save(); renderTab(); toast('進度還原成功 🎉');
+        state = { ...cloneDef(), ...p }; rebuildSeenMaps(); applyTheme(); save(); renderTab(); toast('進度還原成功 🎉');
       } catch { toast('備份碼格式錯誤'); }
     };
     $('open-rst').onclick = () => showModal('reset-modal');
@@ -3017,29 +3006,6 @@
     }, 1000);
   }
   const stopTimer = () => { if (_timerId) { clearInterval(_timerId); _timerId = null; } };
-
-  function moveQuestionAnswerTo(q, targetIdx) {
-    if (!q || !Array.isArray(q.options) || targetIdx < 0 || targetIdx >= q.options.length || q.answer === targetIdx) return q;
-    const c = { ...q };
-    const rows = c.options.map((text, i) => ({
-      text,
-      ok: i === c.answer,
-      zh: Array.isArray(c.optionZh) ? c.optionZh[i] : '',
-      note: Array.isArray(c.choiceNotes) ? c.choiceNotes[i] : null
-    }));
-    const okRow = rows.find((r) => r.ok);
-    const rest = shuffle(rows.filter((r) => !r.ok));
-    const out = [];
-    let ri = 0;
-    for (let i = 0; i < rows.length; i++) {
-      out.push(i === targetIdx ? okRow : rest[ri++]);
-    }
-    c.options = out.map((r) => r.text);
-    c.optionZh = out.map((r) => r.zh || '');
-    c.answer = targetIdx;
-    if (Array.isArray(c.choiceNotes)) c.choiceNotes = out.map((r) => r.note || '');
-    return c;
-  }
 
   // Session-level A/B/C/D anti-streak balancer: guarantees varied answer positions across every lesson!
   function balanceSessionAnswers(questions) {
@@ -3592,45 +3558,125 @@
     const activeBlank = blankMatch ? blankMatch[1] : null;
     const zhHintText = q.promptZh || q.zhTranslation || q.audioTranslation || '';
     const scoreBadge = q.tierScore ? `約 ${Math.round(q.tierScore / 10) * 10} 分難度` : `${q.difficulty} 分級`;
+  function renderUnknownWordsHtml(q, isBlind) {
     const selectableWords = extractQuestionSelectableWords(q, isBlind && !session.checked);
+    if (!selectableWords.length && !(isBlind && !session.checked)) return '';
+    if (!session.checked && !session.showUnknownPanel) {
+      return `<button id="toggle-unk-btn" class="unknown-trigger-btn" type="button">🤔 選項有看不懂的單字？（點此勾選生字 ➔ 自動出新題加強）</button>`;
+    }
     const optOnlyWords = selectableWords.filter((w) => w.isOptionWord);
     const allOptsPicked = optOnlyWords.length > 0 && optOnlyWords.every((w) => session.sessionFocusWords?.has(w.word));
     const pickedInThisQ = selectableWords.filter((w) => session.sessionFocusWords?.has(w.word)).length;
     const totalSessionPicked = session.sessionFocusWords ? session.sessionFocusWords.size : 0;
 
-    const unknownSectionHtml = (selectableWords.length || (isBlind && !session.checked)) ? (() => {
-      if (!session.checked && !session.showUnknownPanel) {
-        return `<button id="toggle-unk-btn" class="unknown-trigger-btn" type="button">🤔 選項有看不懂的單字？（點此勾選生字 ➔ 自動出新題加強）</button>`;
+    return `
+      <div class="unknown-picker-card pop-in">
+        <div class="row-between" style="flex-wrap:wrap;gap:6px">
+          <span class="t-xs fw-black" style="color:var(--indigo)">
+            ${session.checked
+              ? '📌 這題有看不懂／想再背一次的字？點選自動出「新題目」加強：'
+              : '📌 點選你看不懂的單字（可多選，稍後自動出新題複習）：'}
+          </span>
+          ${optOnlyWords.length >= 2 ? `<button id="unk-select-all-btn" class="btn btn-xs ${allOptsPicked ? 'btn-slate' : 'btn-purple'}" type="button">${allOptsPicked ? '↩️ 取消全選' : `⚡ ${optOnlyWords.length} 個選項單字全選`}</button>` : ''}
+        </div>
+        <div class="unk-chip-grid">
+          ${selectableWords.map((w, wi) => {
+            const picked = session.sessionFocusWords?.has(w.word);
+            return `<button data-unk-idx="${wi}" class="unk-word-chip ${picked ? 'is-picked' : ''}" type="button">
+              <span class="unk-badge">${escapeHtml(w.badge)}</span>
+              <span>${picked ? '✓ ' : '🔊 '}${escapeHtml(w.word)}</span>
+              ${session.checked ? `<span style="opacity:.88;font-weight:700">· ${escapeHtml(w.zh)}</span>` : ''}
+            </button>`;
+          }).join('')}
+        </div>
+        ${!session.checked ? `
+          <button id="unk-reveal-btn" class="btn btn-3d btn-purple btn-sm btn-full" type="button">
+            📖 ${pickedInThisQ > 0 ? `已勾選 ${pickedInThisQ} 個生字：直接看翻譯解析＋排入新題加強` : '四個選項都看不懂：全選生字＋看解析並出新題加強'}
+          </button>` : (totalSessionPicked > 0 ? `
+          <div class="t-xs fw-black" style="color:var(--indigo)">
+            🎯 本回已鎖定 ${totalSessionPicked} 個待加強生字！本關結束前將自動出「全新題目」幫你複習
+          </div>` : '')}
+      </div>`;
+  }
+
+  function bindUnknownWordEvents(q, isBlind) {
+    const wrap = $('unk-section-wrap');
+    if (!wrap) return;
+    const refreshInPlace = () => {
+      const curBlind = Boolean(q.audioFile) && ((q.part === '1' && (state.blindPart1 || session.mode === 'legendary')) || (q.part === '2' && (state.blindPart2 || session.mode === 'legendary'))) && !session.checked && !session.revealBlind;
+      wrap.innerHTML = renderUnknownWordsHtml(q, curBlind);
+      bindUnknownWordEvents(q, curBlind);
+      updateFooter();
+    };
+    const selectableWords = extractQuestionSelectableWords(q, isBlind && !session.checked);
+    const optOnlyWords = selectableWords.filter((w) => w.isOptionWord);
+    const allOptsPicked = optOnlyWords.length > 0 && optOnlyWords.every((w) => session.sessionFocusWords?.has(w.word));
+
+    if ($('toggle-unk-btn')) {
+      $('toggle-unk-btn').onclick = () => {
+        if (isBlind && !session.revealBlind) {
+          session.revealBlind = true;
+          $('lesson-body')?.querySelectorAll('.opt-text').forEach((sp, i) => { sp.textContent = q.options[i]; });
+          if ($('toggle-blind-btn')) $('toggle-blind-btn').textContent = '🙈 切回盲聽';
+        }
+        session.showUnknownPanel = true;
+        refreshInPlace();
+      };
+    }
+
+    wrap.querySelectorAll('[data-unk-idx]').forEach((chip) => (chip.onclick = () => {
+      const info = selectableWords[Number(chip.dataset.unkIdx)];
+      if (!info || !session.sessionFocusWords) return;
+      if (session.sessionFocusWords.has(info.word)) {
+        session.sessionFocusWords.delete(info.word);
+        removeFocusWord(info.word);
+      } else {
+        session.sessionFocusWords.set(info.word, info);
+        upsertFocusWord(info);
+        speakWord(info.word, 1.08);
       }
-      return `
-        <div class="unknown-picker-card pop-in">
-          <div class="row-between" style="flex-wrap:wrap;gap:6px">
-            <span class="t-xs fw-black" style="color:var(--indigo)">
-              ${session.checked
-                ? '📌 這題有看不懂／想再背一次的字？點選自動出「新題目」加強：'
-                : '📌 點選你看不懂的單字（可多選，稍後自動出新題複習）：'}
-            </span>
-            ${optOnlyWords.length >= 2 ? `<button id="unk-select-all-btn" class="btn btn-xs ${allOptsPicked ? 'btn-slate' : 'btn-purple'}" type="button">${allOptsPicked ? '↩️ 取消全選' : `⚡ ${optOnlyWords.length} 個選項單字全選`}</button>` : ''}
-          </div>
-          <div class="unk-chip-grid">
-            ${selectableWords.map((w, wi) => {
-              const picked = session.sessionFocusWords?.has(w.word);
-              return `<button data-unk-idx="${wi}" class="unk-word-chip ${picked ? 'is-picked' : ''}" type="button">
-                <span class="unk-badge">${escapeHtml(w.badge)}</span>
-                <span>${picked ? '✓ ' : '🔊 '}${escapeHtml(w.word)}</span>
-                ${session.checked ? `<span style="opacity:.88;font-weight:700">· ${escapeHtml(w.zh)}</span>` : ''}
-              </button>`;
-            }).join('')}
-          </div>
-          ${!session.checked ? `
-            <button id="unk-reveal-btn" class="btn btn-3d btn-purple btn-sm btn-full" type="button">
-              📖 ${pickedInThisQ > 0 ? `已勾選 ${pickedInThisQ} 個生字：直接看翻譯解析＋排入新題加強` : '四個選項都看不懂：全選生字＋看解析並出新題加強'}
-            </button>` : (totalSessionPicked > 0 ? `
-            <div class="t-xs fw-black" style="color:var(--indigo)">
-              🎯 本回已鎖定 ${totalSessionPicked} 個待加強生字！本關結束前將自動出「全新題目」幫你複習
-            </div>` : '')}
-        </div>`;
-    })() : '';
+      save();
+      refreshInPlace();
+    }));
+
+    if ($('unk-select-all-btn')) {
+      $('unk-select-all-btn').onclick = () => {
+        if (!session.sessionFocusWords) return;
+        for (const w of optOnlyWords) {
+          if (allOptsPicked) { session.sessionFocusWords.delete(w.word); removeFocusWord(w.word); }
+          else { session.sessionFocusWords.set(w.word, w); upsertFocusWord(w); }
+        }
+        if (!allOptsPicked && optOnlyWords[0]) {
+          speakWord(optOnlyWords[0].word, 1.08);
+          toast(`已將本題 ${optOnlyWords.length} 個選項單字加入「新題加強」！`);
+        }
+        save();
+        refreshInPlace();
+      };
+    }
+
+    if ($('unk-reveal-btn')) {
+      $('unk-reveal-btn').onclick = () => {
+        if (!session.sessionFocusWords) return;
+        if (!selectableWords.some((w) => session.sessionFocusWords.has(w.word))) {
+          for (const w of (optOnlyWords.length ? optOnlyWords : selectableWords)) {
+            session.sessionFocusWords.set(w.word, w);
+            upsertFocusWord(w);
+          }
+        }
+        stopAllAudio();
+        markQuestionSeen(q.id);
+        session.checked = true;
+        session.isCorrect = false;
+        session.skippedByUnknown = true;
+        session.combo = 0;
+        save();
+        updateHeader();
+        renderQuestion();
+        toast(`📖 已揭曉解析並鎖定 ${session.sessionFocusWords.size} 個生字，稍後自動出新題複習！`);
+      };
+    }
+  }
     const b = $('lesson-body');
 
     b.innerHTML = `
@@ -3722,7 +3768,7 @@
         <div class="row-between" style="flex-wrap:wrap">
           <span class="t-xs fw-bold c-amber">${!session.checked && q.type !== 'listening' && q._warmupRefs?.length ? '🔗 本題包含剛才預習過的關鍵字（綠底線標示）· 點任意單字可查詞' : '👆 點橘色虛線單字可即時查詞發音'}</span>
           <div class="row" style="gap:6px">
-            ${((q.part === '1' && (state.blindPart1 || forceLegendaryBlind)) || (q.part === '2' && (state.blindPart2 || forceLegendaryBlind))) && !session.checked ? `<button id="toggle-blind-btn" class="btn btn-xs btn-outline" type="button">${session.revealBlind ? '🙈 切回盲聽' : '👁 顯示選項文字'}</button>` : ''}
+            ${hasStudioMp3 && ((q.part === '1' && (state.blindPart1 || forceLegendaryBlind)) || (q.part === '2' && (state.blindPart2 || forceLegendaryBlind))) && !session.checked ? `<button id="toggle-blind-btn" class="btn btn-xs btn-outline" type="button">${session.revealBlind ? '🙈 切回盲聽' : '👁 顯示選項文字'}</button>` : ''}
             ${!session.checked && zhHintText ? `<button id="tz-b" class="btn btn-xs ${session.revealZh ? 'btn-green' : 'btn-outline'}" type="button">💡 ${session.revealZh ? '隱藏題意提示' : '看中文題意提示'}</button>` : ''}
           </div>
         </div>
@@ -3752,7 +3798,7 @@
           }).join('')}
         </div>
 
-        ${unknownSectionHtml}
+        <div id="unk-section-wrap">${renderUnknownWordsHtml(q, isBlind)}</div>
 
         <!-- Prominent Full-Sentence English + Full Traditional Chinese Translation right below the answers! -->
         ${session.checked ? renderFullSentenceTranslationCard(q) : ''}
@@ -3847,74 +3893,7 @@
       updateOptionStylesOnly();
     }));
 
-    if ($('toggle-unk-btn')) {
-      $('toggle-unk-btn').onclick = () => {
-        if (isBlind && !session.revealBlind) session.revealBlind = true;
-        session.showUnknownPanel = true;
-        renderQuestion();
-      };
-    }
-
-    b.querySelectorAll('[data-unk-idx]').forEach((chip) => (chip.onclick = () => {
-      const idx = Number(chip.dataset.unkIdx);
-      const info = selectableWords[idx];
-      if (!info || !session.sessionFocusWords) return;
-      if (session.sessionFocusWords.has(info.word)) {
-        session.sessionFocusWords.delete(info.word);
-        removeFocusWord(info.word);
-      } else {
-        session.sessionFocusWords.set(info.word, info);
-        upsertFocusWord(info);
-        speakWord(info.word, 1.08);
-      }
-      save();
-      renderQuestion();
-    }));
-
-    if ($('unk-select-all-btn')) {
-      $('unk-select-all-btn').onclick = () => {
-        if (!session.sessionFocusWords) return;
-        if (allOptsPicked) {
-          for (const w of optOnlyWords) {
-            session.sessionFocusWords.delete(w.word);
-            removeFocusWord(w.word);
-          }
-        } else {
-          for (const w of optOnlyWords) {
-            session.sessionFocusWords.set(w.word, w);
-            upsertFocusWord(w);
-          }
-          if (optOnlyWords[0]) speakWord(optOnlyWords[0].word, 1.08);
-          toast(`已將本題 ${optOnlyWords.length} 個選項單字加入「新題加強」！`);
-        }
-        save();
-        renderQuestion();
-      };
-    }
-
-    if ($('unk-reveal-btn')) {
-      $('unk-reveal-btn').onclick = () => {
-        if (!session.sessionFocusWords) return;
-        const currentlyPickedHere = selectableWords.filter((w) => session.sessionFocusWords.has(w.word));
-        if (!currentlyPickedHere.length) {
-          for (const w of (optOnlyWords.length ? optOnlyWords : selectableWords)) {
-            session.sessionFocusWords.set(w.word, w);
-            upsertFocusWord(w);
-          }
-        }
-        stopAllAudio();
-        markQuestionSeen(q.id);
-        session.checked = true;
-        session.isCorrect = false;
-        session.skippedByUnknown = true;
-        session.combo = 0;
-        save();
-        updateHeader();
-        renderQuestion();
-        toast(`📖 已揭曉解析並鎖定 ${session.sessionFocusWords.size} 個生字，稍後自動出新題複習！`);
-      };
-    }
-
+    bindUnknownWordEvents(q, isBlind);
     updateFooter();
   }
 
@@ -4046,15 +4025,9 @@
     if (fullBtn) fullBtn.onclick = (e) => speakFallback(e.currentTarget.dataset.sent, 1.06);
     b.querySelectorAll('.esw').forEach((x) => (x.onclick = () => speakWord(x.dataset.esw, 1.08)));
     b.querySelectorAll('.em').forEach((x) => (x.onclick = () => {
-      const w = x.dataset.em;
-      const was = state.masteredVocab.includes(w);
-      state.masteredVocab = was ? state.masteredVocab.filter((k) => k !== w) : [...state.masteredVocab, w];
-      _lastVocab = { w, was };
-      save();
-      const nowM = !was;
+      const nowM = toggleMasteredWord(x.dataset.em);
       x.textContent = nowM ? '已熟' : '標記';
       x.className = `em btn btn-xs ${nowM ? 'btn-slate' : 'btn-green'}`;
-      $$(`.word-token[data-lookup="${w}"]`).forEach((tok) => tok.classList.toggle('unfamiliar', !nowM));
     }));
     if ($('exp-uv')) $('exp-uv').onclick = () => {
       if (!_lastVocab) return;
@@ -4080,13 +4053,7 @@
     upd();
     $('wp-play-1x').onclick = () => speakWord(e.key, 1.08, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
     $('wp-play-05x').onclick = () => speakWord(e.key, 0.78, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
-    $('wp-toggle-master').onclick = () => {
-      const was = state.masteredVocab.includes(e.key);
-      state.masteredVocab = was ? state.masteredVocab.filter((k) => k !== e.key) : [...state.masteredVocab, e.key];
-      _lastVocab = { w: e.key, was };
-      save(); upd();
-      $$(`.word-token[data-lookup="${e.key}"]`).forEach((tok) => tok.classList.toggle('unfamiliar', was));
-    };
+    $('wp-toggle-master').onclick = () => { toggleMasteredWord(e.key); upd(); };
     showModal('word-popup-modal');
     speakWord(e.key, 1.08, (s) => { $('wp-audio-source').textContent = `語音來源：${s}`; });
   }
@@ -4240,32 +4207,29 @@
 
   function advanceToNextQuestion() {
     stopAllAudio();
+    const pushRetry = () => {
+      session.inRetryPhase = true;
+      session.questions.push(session.retryQueue.shift());
+      session.qIndex++;
+      toast('🔁 進入錯題重練環節，答對就完美通關！');
+    };
     if (session.qIndex + 1 < session.questions.length) {
       session.qIndex++;
-    } else if (!session.focusPhaseInjected && session.sessionFocusWords && session.sessionFocusWords.size > 0) {
+    } else if (!session.focusPhaseInjected && session.sessionFocusWords?.size > 0) {
       session.focusPhaseInjected = true;
-      const usedIds = new Set(session.questions.map((x) => x.id));
-      const focusPack = buildFocusReinforcementPack([...session.sessionFocusWords.values()], usedIds);
+      const focusPack = buildFocusReinforcementPack([...session.sessionFocusWords.values()], new Set(session.questions.map((x) => x.id)));
       if (focusPack.length) {
         session.questions.push(...focusPack);
         session.qIndex++;
         toast(`🎯 開始針對你剛勾選的 ${session.sessionFocusWords.size} 個生字，用「全新題目」加強複習！`);
-      } else if (session.retryQueue.length > 0) {
-        session.inRetryPhase = true;
-        session.questions.push(session.retryQueue.shift());
-        session.qIndex++;
-        toast('🔁 進入錯題重練環節，答對就完美通關！');
+      } else if (session.retryQueue.length) {
+        pushRetry();
       } else {
         finishSession();
         return;
       }
     } else if (session.retryQueue.length > 0) {
-      // Append queued mistakes cleanly so learner finishes at 100% mastery!
-      session.inRetryPhase = true;
-      const nextRetry = session.retryQueue.shift();
-      session.questions.push(nextRetry);
-      session.qIndex++;
-      toast('🔁 進入錯題重練環節，答對就完美通關！');
+      pushRetry();
     } else {
       finishSession();
       return;
@@ -4394,7 +4358,7 @@
     $('refill-hearts-free').onclick = () => { state.hearts = 5; save(); updateHeader(); hideModal('hearts-modal'); toast('已補滿 5 顆愛心 ❤️'); };
     $('close-hearts-modal').onclick = () => hideModal('hearts-modal');
     $('cancel-reset-btn').onclick = () => hideModal('reset-modal');
-    $('confirm-reset-btn').onclick = () => { state = { ...DEF }; rebuildSeenMaps(); applyTheme(); save(); hideModal('reset-modal'); renderTab(); showModal('placement-intro-modal'); };
+    $('confirm-reset-btn').onclick = () => { state = cloneDef(); rebuildSeenMaps(); applyTheme(); save(); hideModal('reset-modal'); renderTab(); showModal('placement-intro-modal'); };
     $('exit-lesson-btn').onclick = () => { stopAllAudio(); stopTimer(); hideModal('lesson-overlay'); session = null; renderTab(); };
     $('lesson-action-btn').onclick = () => {
       if (!session) return;
@@ -4468,9 +4432,9 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v330')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v340')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v330', '1');
+          sessionStorage.setItem('sw_reloaded_v340', '1');
           location.reload();
         }
       });
