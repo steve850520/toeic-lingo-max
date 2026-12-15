@@ -353,9 +353,12 @@ a:hover { text-decoration: underline; }
 
 /* Segmented Tabs & Chips */
 .seg-bar {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px;
   background: var(--surface); border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
+}
+@media (min-width: 560px) {
+  .seg-bar { grid-template-columns: repeat(6, 1fr); }
 }
 .seg-btn {
   min-height: 38px;
@@ -845,3 +848,46 @@ a:hover { text-decoration: underline; }
 .box-rose { background: var(--rose-soft); border: 1px solid var(--rose-border); color: var(--rose-text); border-radius: var(--radius-sm); padding: 10px 12px; }
 .box-muted { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
 .divider { height: 1px; background: var(--border); border: 0; margin: 4px 0; }
+
+/* Responsive Graphic Tables (Part 3/4 Graphic Listening & Part 7 Charts/Schedules) */
+.toeic-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+}
+.toeic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: normal;
+}
+.toeic-table th,
+.toeic-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.toeic-table th:last-child,
+.toeic-table td:last-child { border-right: none; }
+.toeic-table tr:last-child td { border-bottom: none; }
+.toeic-table th {
+  background: var(--surface-3);
+  font-weight: 900;
+  color: var(--text);
+}
+.toeic-table tr:nth-child(even) td { background: var(--surface-2); }
+.exam-set-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 560px) {
+  .exam-set-grid { grid-template-columns: repeat(2, 1fr); }
+}

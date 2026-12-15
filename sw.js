@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toeic-lingo-max-ios-v3.4.0';
+const CACHE_NAME = 'toeic-lingo-max-ios-v3.5.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const STATIC_ASSETS = [
   './data/bank.json',
   './data/bank-ext.json',
   './data/bank-ext2.json',
+  './data/bank-ncue.json',
   './data/vocab.json',
   './icons/apple-touch-icon-180.png',
   './icons/icon-192.png',

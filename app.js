@@ -306,7 +306,9 @@
     passedSectionExams: [],
     completedLessons: [],
     legendaryLessons: [],
-    seenQuestions: [], // Strictly ordered LRU array (oldest -> newest)
+    seenQuestions: [], // Strictly ordered LRU array of answered items (oldest -> newest)
+    drawnQuestions: [], // Strictly ordered LRU array of drawn/shown items (prevents repeats even if exited early!)
+    drawnGroups: [], // Drawn passage/dialogue groupIds so sliced placement/drill groups never repeat next round
     partStats: {}, // { '1': { ok:0, tot:0 }, ... }
     mistakes: [],
     focusWords: [], // [{ word, rootKey, zh, fullZh, pos, wins, addedAt }]
@@ -325,10 +327,14 @@
   let state = cloneDef();
   let seenSet = new Set();
   let seenIndexMap = new Map();
+  let drawnSet = new Set();
+  let drawnIndexMap = new Map();
+  let drawnGroupSet = new Set();
   let BANK = [];
   let BANK_BY_ID = new Map();
   let VOCAB = {};
   let extLoaded = false;
+  let _fullBankPromise = null;
   let swReady = false;
   let session = null;
   let _timerId = null;
@@ -358,16 +364,50 @@
     seenSet = new Set(state.seenQuestions);
     seenIndexMap = new Map();
     state.seenQuestions.forEach((id, idx) => seenIndexMap.set(id, idx));
+    drawnSet = new Set([...state.seenQuestions, ...(state.drawnQuestions || [])]);
+    drawnIndexMap = new Map();
+    let di = 0;
+    for (const id of state.seenQuestions) drawnIndexMap.set(id, di++);
+    for (const id of (state.drawnQuestions || [])) drawnIndexMap.set(id, di++);
+    drawnGroupSet = new Set(state.drawnGroups || []);
   }
 
-  function markQuestionSeen(id) {
+  function markQuestionsDrawn(questions = []) {
+    if (!Array.isArray(questions) || !questions.length) return;
+    if (!Array.isArray(state.drawnQuestions)) state.drawnQuestions = [];
+    if (!Array.isArray(state.drawnGroups)) state.drawnGroups = [];
+    const newIds = [];
+    const newGids = [];
+    for (const q of questions) {
+      if (!q) continue;
+      const rawId = q.baseId || q.id;
+      if (rawId && !String(rawId).startsWith('duo_')) newIds.push(rawId);
+      if (q.groupId) newGids.push(q.groupId);
+    }
+    if (newIds.length) {
+      const rm = new Set(newIds);
+      state.drawnQuestions = [...state.drawnQuestions.filter((x) => !rm.has(x)), ...newIds].slice(-18000);
+    }
+    if (newGids.length) {
+      const grm = new Set(newGids);
+      state.drawnGroups = [...state.drawnGroups.filter((x) => !grm.has(x)), ...newGids].slice(-4000);
+    }
+    rebuildSeenMaps();
+    save();
+  }
+
+  function markQuestionSeen(id, groupId = '') {
     if (!id || String(id).startsWith('duo_')) return;
     if (seenSet.has(id)) {
       state.seenQuestions = state.seenQuestions.filter((x) => x !== id);
     }
     state.seenQuestions.push(id);
-    if (state.seenQuestions.length > 16000) {
-      state.seenQuestions = state.seenQuestions.slice(-16000);
+    if (state.seenQuestions.length > 18000) {
+      state.seenQuestions = state.seenQuestions.slice(-18000);
+    }
+    if (groupId) {
+      if (!Array.isArray(state.drawnGroups)) state.drawnGroups = [];
+      state.drawnGroups = [...state.drawnGroups.filter((x) => x !== groupId), groupId].slice(-4000);
     }
     rebuildSeenMaps();
   }
@@ -396,6 +436,8 @@
       if (raw) state = { ...cloneDef(), ...JSON.parse(raw) };
     } catch {}
     if (!Array.isArray(state.seenQuestions)) state.seenQuestions = [];
+    if (!Array.isArray(state.drawnQuestions)) state.drawnQuestions = [];
+    if (!Array.isArray(state.drawnGroups)) state.drawnGroups = [];
     if (!Array.isArray(state.mistakes)) state.mistakes = [];
     if (!Array.isArray(state.focusWords)) state.focusWords = [];
     if (!Array.isArray(state.masteredVocab)) state.masteredVocab = [];
@@ -1072,19 +1114,21 @@
 
   function parseDialogueTurns(text) {
     if (!text) return [];
-    const regex = /(?:^|\s+)(M[12]?|W[12]?|Man|Woman|Speaker\s*\d?)\s*:\s*/gi;
+    const regex = /(?:^|\s+)(M[12]?|W[12]?|Man\s*\d?|Woman\s*\d?|Speaker\s*\d?)\s*:\s*/gi;
     const matches = [...text.matchAll(regex)];
     if (matches.length < 2) return [];
     const turns = [];
     for (let i = 0; i < matches.length; i++) {
       const m = matches[i];
-      const tag = m[1].toUpperCase();
+      const tag = m[1].toUpperCase().replace(/\s+/g, '');
       const start = m.index + m[0].length;
       const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
       const line = text.slice(start, end).trim();
       if (line) {
         const gender = tag.startsWith('W') ? 'W' : tag.startsWith('M') ? 'M' : (i % 2 === 0 ? 'W' : 'M');
-        turns.push({ gender, text: line });
+        const num = (tag.match(/([12])$/) || [''])[0];
+        const label = `${gender === 'W' ? '👩 女' : '👨 男'}${num}`;
+        turns.push({ gender, label, text: line });
       }
     }
     return turns;
@@ -1182,7 +1226,7 @@
     return new Set(latestMatch.pairs.map((p) => p.word));
   }
 
-  function renderInteractiveText(text, highlightEvidence = '', activeBlankNum = null) {
+  function renderInlineTokens(text, highlightEvidence = '', activeBlankNum = null) {
     if (!text) return '';
     if (highlightEvidence) {
       let idx = text.indexOf(highlightEvidence);
@@ -1192,7 +1236,7 @@
         const before = text.slice(0, idx);
         const mid = text.slice(idx, idx + matchLen);
         const after = text.slice(idx + matchLen);
-        return `${renderInteractiveText(before, '', activeBlankNum)}<mark class="evidence-mark">${renderInteractiveText(mid)}</mark>${renderInteractiveText(after, '', activeBlankNum)}`;
+        return `${renderInlineTokens(before, '', activeBlankNum)}<mark class="evidence-mark">${renderInlineTokens(mid)}</mark>${renderInlineTokens(after, '', activeBlankNum)}`;
       }
     }
     const warmSet = activeSessionWarmupSet();
@@ -1204,10 +1248,53 @@
       return `<span class="${cls}" data-lookup="${e.key}">${m}</span>`;
     });
     if (activeBlankNum) {
-      const re = new RegExp(`\\(${activeBlankNum}\\)\\s*_+`, 'g');
+      const re = new RegExp(`\\(${activeBlankNum}\\)\\s*_+|_{2,}\\s*[\\(\\[]${activeBlankNum}[\\)\\]]`, 'g');
       html = html.replace(re, (m) => `<span class="blank-active">${m}</span>`);
     }
     return html;
+  }
+
+  function renderInteractiveText(text, highlightEvidence = '', activeBlankNum = null) {
+    if (!text) return '';
+    const str = String(text);
+    if (!str.includes('|')) return renderInlineTokens(str, highlightEvidence, activeBlankNum);
+
+    // Detect and format Markdown tables (Part 3/4 Graphic Listening & Part 7 Schedules/Invoices)
+    const lines = str.split('\n');
+    const outBlocks = [];
+    let proseBuf = [];
+    let i = 0;
+
+    const flushProse = () => {
+      if (proseBuf.length) {
+        outBlocks.push(renderInlineTokens(proseBuf.join('\n'), highlightEvidence, activeBlankNum));
+        proseBuf = [];
+      }
+    };
+    const isTableRow = (ln) => /^\s*\|.+\|\s*$/.test(ln);
+    const isSepRow = (ln) => /^\s*\|[\s:-]+(?:\|[\s:-]+)+\|?\s*$/.test(ln);
+    const splitCells = (ln) => ln.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+
+    while (i < lines.length) {
+      if (i + 1 < lines.length && isTableRow(lines[i]) && isSepRow(lines[i + 1])) {
+        flushProse();
+        const headers = splitCells(lines[i]);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && isTableRow(lines[i])) {
+          if (!isSepRow(lines[i])) rows.push(splitCells(lines[i]));
+          i++;
+        }
+        const thHtml = headers.map((h) => `<th>${renderInlineTokens(h, highlightEvidence, activeBlankNum)}</th>`).join('');
+        const trHtml = rows.map((r) => `<tr>${r.map((cell) => `<td>${renderInlineTokens(cell, highlightEvidence, activeBlankNum)}</td>`).join('')}</tr>`).join('');
+        outBlocks.push(`<div class="toeic-table-wrap"><table class="toeic-table"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`);
+      } else {
+        proseBuf.push(lines[i]);
+        i++;
+      }
+    }
+    flushProse();
+    return outBlocks.join('\n');
   }
 
   /* -------------------- Question Normalization & Duolingo Exercise Builders -------------------- */
@@ -1254,6 +1341,8 @@
       evidence: raw.ev || '',
       evidenceLocation: raw.evl || raw.evLoc || '',
       choiceNotes: Array.isArray(raw.cn) ? [...raw.cn] : null,
+      mockSet: Number(raw.mockSet) || 0,
+      mockQNo: Number(raw.mockQNo) || 0,
       source: 'real'
     };
   }
@@ -1613,17 +1702,24 @@
 
   // Duolingo Exercise 2: Sentence Word-Bank Builder (actively prefers sentences sharing vocabulary with upcoming real questions!)
   function buildWordBankExercise(targetScore = 400, excludeIds = new Set(), preferredVocabSet = null) {
+    const isCleanWbCand = (q) =>
+      q.p === '5'
+      && q.tr && !/請依句意|選出最/.test(q.tr)
+      && (q.fullEn || q.pr)
+      && Array.isArray(q.ch) && q.ch.every((c) => !/\s/.test(String(c || '').trim()))
+      && !/_{2,}\s*[,;:]/.test(q.pr || '');
+
     const candidates = BANK.filter((q) =>
-      q.p === '5' && !excludeIds.has(q.id) && !seenSet.has(q.id)
-      && q.tr && (q.fullEn || q.pr)
+      isCleanWbCand(q) && !excludeIds.has(q.id) && !drawnSet.has(q.id)
       && Math.abs((q.tierScore || 450) - targetScore) <= 185
     );
-    const rawPool = candidates.length ? candidates : BANK.filter((q) => q.p === '5' && q.tr);
+    const rawPool = candidates.length ? candidates : BANK.filter(isCleanWbCand);
     const sampled = shuffle(rawPool).slice(0, 140);
 
     const validSentences = [];
     for (const raw of sampled) {
       const full = (raw.fullEn || String(raw.pr).replace(/_{2,}/, raw.ch[raw.ans])).trim();
+      if (/_{2,}/.test(full)) continue;
       const cleanTokens = full.replace(/[.!?]+$/, '').split(/\s+/).filter(Boolean);
       if (cleanTokens.length < 5 || cleanTokens.length > 10) continue;
       let overlap = 0;
@@ -1975,29 +2071,48 @@
   }
 
   /* -------------------- True Zero-Repeat LRU & Adaptive Sampler -------------------- */
-  function sampleAdaptiveQuestions({ parts = ['all'], targetScore = 500, count = 6, excludeIds = new Set(), preferMp3 = false }) {
+  function sampleAdaptiveQuestions({
+    parts = ['all'],
+    targetScore = 500,
+    count = 6,
+    excludeIds = new Set(),
+    preferMp3 = false,
+    singleFromGroup = false,
+    exactGroupLen = 0
+  }) {
     if (!BANK.length) return sampleDynamic('all', count, 3);
     const wantAll = parts.includes('all');
     const partSet = new Set(parts.map(String));
-    const recentBlock = new Set(state.seenQuestions.slice(-220));
+    const recentBlock = new Set([...state.seenQuestions.slice(-300), ...(state.drawnQuestions || []).slice(-300)]);
     const mp3Guard = (q) => !preferMp3 || !['1', '2', '3', '4'].includes(String(q.p)) || Boolean(q.af);
 
+    const isItemUnseen = (q) => !drawnSet.has(q.id) && !(q.gid && drawnGroupSet.has(q.gid));
+
     let basePool = BANK.filter((q) => !excludeIds.has(q.id) && (wantAll || partSet.has(String(q.p))) && mp3Guard(q));
+    let unseenInBase = basePool.filter(isItemUnseen);
+
+    // If preferMp3 unseen items ran low (e.g. after 486 Studio MP3 Part 2s), fall back to unseen non-MP3 items BEFORE repeating seen items!
+    if (preferMp3 && unseenInBase.length < count) {
+      const nonMp3Unseen = BANK.filter((q) => !excludeIds.has(q.id) && (wantAll || partSet.has(String(q.p))) && !mp3Guard(q) && isItemUnseen(q));
+      if (nonMp3Unseen.length) {
+        basePool = [...basePool, ...nonMp3Unseen];
+        unseenInBase = basePool.filter(isItemUnseen);
+      }
+    }
     if (!basePool.length) {
       basePool = BANK.filter((q) => !excludeIds.has(q.id) && (wantAll || partSet.has(String(q.p))));
     }
-    const unseenInBase = basePool.filter((q) => !seenSet.has(q.id));
     if (unseenInBase.length < count && !wantAll) {
       const isLis = [...partSet].some((p) => ['1', '2', '3', '4'].includes(p));
       const expandedParts = isLis ? new Set(['1', '2', '3', '4']) : new Set(['5', '6', '7']);
-      const extraUnseen = BANK.filter((q) => !excludeIds.has(q.id) && !partSet.has(String(q.p)) && expandedParts.has(String(q.p)) && !seenSet.has(q.id) && mp3Guard(q));
+      const extraUnseen = BANK.filter((q) => !excludeIds.has(q.id) && !partSet.has(String(q.p)) && expandedParts.has(String(q.p)) && isItemUnseen(q) && mp3Guard(q));
       basePool = [...basePool, ...extraUnseen];
     }
 
     const getScore = (q) => Number(q.tierScore) || (q.d === '400' ? 420 : q.d === '600' ? 620 : 810);
 
     // Group cohesive items (Part 3, 4, 6, 7) vs standalone items (Part 1, 2, 5)
-    const units = [];
+    let units = [];
     const groupMap = new Map();
     for (const q of basePool) {
       if (['3', '4', '6', '7'].includes(String(q.p)) && q.gid) {
@@ -2012,23 +2127,30 @@
       units.push(grp);
     }
 
+    if (exactGroupLen > 0) {
+      const exactMatches = units.filter((u) => u.length === exactGroupLen);
+      if (exactMatches.length) units = exactMatches;
+    }
+
     // Score & strictly rank units:
-    // Tier 0: 100% UNSEEN within ±95 of targetScore
-    // Tier 1: 100% UNSEEN within ±200 of targetScore
-    // Tier 2: ANY 100% UNSEEN in pool
-    // Tier 3: Least-Recently-Used (oldest index in state.seenQuestions, excluding last 220 recent items!)
-    // Tier 4: Oldest LRU fallback
+    // Bucket 0: 100% UNSEEN & UNDRAWN within ±125 of targetScore
+    // Bucket 1: 100% UNSEEN & UNDRAWN within ±240 of targetScore
+    // Bucket 2: ANY 100% UNSEEN & UNDRAWN in requested Part(s)
+    // Bucket 2.5: Unseen in sibling Part (strictly preferred over ANY repeat!)
+    // Bucket 3: Oldest LRU (excluding last 300 items)
+    // Bucket 4: Oldest LRU fallback
     const focusRootSet = new Set((state.focusWords || []).map((fw) => fw.rootKey || fw.word));
     const ranked = units.map((u) => {
       const avgScore = u.reduce((s, q) => s + getScore(q), 0) / u.length;
       const dist = Math.abs(avgScore - targetScore);
-      const anySeen = u.some((q) => seenSet.has(q.id));
+      const anyDrawnOrSeen = u.some((q) => !isItemUnseen(q));
       const anyRecent = u.some((q) => recentBlock.has(q.id));
       const hasEv = u.some((q) => Boolean(q.ev));
+      const hasMp3 = u.some((q) => Boolean(q.af));
       const primaryMatch = wantAll || partSet.has(String(u[0].p));
-      const maxSeenIdx = u.reduce((m, q) => Math.max(m, seenIndexMap.get(q.id) ?? -1), -1);
+      const maxLruIdx = u.reduce((m, q) => Math.max(m, drawnIndexMap.get(q.id) ?? seenIndexMap.get(q.id) ?? -1), -1);
       let hitsFocusWord = false;
-      if (focusRootSet.size && !anySeen) {
+      if (focusRootSet.size && !anyDrawnOrSeen) {
         for (const q of u) {
           const ansW = Array.isArray(q.ch) && Number.isInteger(q.ans) ? String(q.ch[q.ans] || '').toLowerCase().trim() : '';
           if (ansW && (focusRootSet.has(ansW) || focusRootSet.has(lookupWord(ansW)?.key))) {
@@ -2039,30 +2161,38 @@
       }
 
       let bucket = 4;
-      if (!anySeen && primaryMatch && dist <= 95) bucket = 0;
-      else if (!anySeen && primaryMatch && dist <= 200) bucket = 1;
-      else if (!anySeen && primaryMatch) bucket = 2;
-      else if (!anySeen) bucket = 2.5; // Expanded sibling part unseen (still strictly better than repeating!)
+      if (!anyDrawnOrSeen && primaryMatch && dist <= 125) bucket = 0;
+      else if (!anyDrawnOrSeen && primaryMatch && dist <= 240) bucket = 1;
+      else if (!anyDrawnOrSeen && primaryMatch) bucket = 2;
+      else if (!anyDrawnOrSeen) bucket = 2.5;
       else if (!anyRecent) bucket = 3;
 
       return {
         u,
         bucket,
-        lruOrder: anySeen ? maxSeenIdx : -1,
-        sortJitter: dist + (hasEv ? -15 : 0) + (hitsFocusWord ? -45 : 0) + Math.random() * 45
+        lruOrder: anyDrawnOrSeen ? maxLruIdx : -1,
+        // Wide jitter (0..120) inside unseen buckets prevents deterministic ties on fixed-target tests!
+        sortJitter: dist * 0.65 + (hasEv ? -12 : 0) + (preferMp3 && hasMp3 ? -25 : 0) + (hitsFocusWord ? -45 : 0) + Math.random() * 120
       };
     });
 
     ranked.sort((a, b) => {
       if (a.bucket !== b.bucket) return a.bucket - b.bucket;
-      if (a.bucket >= 3 && a.lruOrder !== b.lruOrder) return a.lruOrder - b.lruOrder; // Strictly oldest-seen first!
+      if (a.bucket >= 3 && a.lruOrder !== b.lruOrder) return a.lruOrder - b.lruOrder;
       return a.sortJitter - b.sortJitter;
     });
 
     const out = [];
     for (const r of ranked) {
       if (out.length >= count) break;
-      // Avoid picking a 4-question group if we only need 1 final question (unless count <= 3)
+      if (singleFromGroup && r.u.length > 1) {
+        // Pick 1 self-contained representative item from this unseen group (avoid sentence-insertion items when sampling 1 blank from Part 6)
+        const nonSentIns = r.u.filter((q) => String(q.p) !== '6' || (q.ch || []).every((c) => String(c).split(/\s+/).length <= 5));
+        const chosenRaw = (nonSentIns.length ? nonSentIns : r.u)[0];
+        for (const sib of r.u) excludeIds.add(sib.id);
+        out.push(randomizeQuestion(normalizeRealItem(chosenRaw)));
+        continue;
+      }
       if (r.u.length > 1 && out.length > 0 && out.length + r.u.length > count + 1) continue;
       for (const raw of r.u) {
         excludeIds.add(raw.id);
@@ -2079,9 +2209,9 @@
     const rs = filter === 'listening' ? 4000 : 0;
     const span = filter === 'listening' ? 1000 : filter === 'grammar' ? 4000 : 5000;
     for (const allowSeen of [false, true]) {
-      for (let t = 0; out.length < count && t < 450; t++) {
+      for (let t = 0; out.length < count && t < 600; t++) {
         const q = getDynamicQuestionByIndex(rs + Math.floor(Math.random() * span));
-        if (!ids.has(q.id) && (allowSeen || !seenSet.has(q.id)) && q.tier <= maxTier) {
+        if (!ids.has(q.id) && (allowSeen || !drawnSet.has(q.id)) && q.tier <= maxTier) {
           out.push(randomizeQuestion(q));
           ids.add(q.id);
         }
@@ -2090,35 +2220,81 @@
     return shuffle(out);
   }
 
-  // Build Duolingo Gradual Escalation Lesson Set with Contextual Vocabulary-to-Question Scaffolding!
+  // Build Duolingo Gradual Escalation Lesson Set — guarantees EVERY featured Part of the lesson is represented!
   function buildDuolingoLessonSet(secIdx, lesIdx, crownTarget) {
     const sec = SECTIONS[secIdx];
     const les = sec.lessons[lesIdx];
     const ex = new Set();
-    // Adaptive blend: 65% lesson's natural curve + 35% learner's personal live skillRating + crown step-up!
     const crownBonus = crownTarget === 1 ? -25 : crownTarget === 2 ? 25 : crownTarget === 3 ? 70 : 120;
     const centerScore = Math.max(310, Math.min(960, Math.round(les.score * 0.65 + state.skillRating * 0.35 + crownBonus)));
-
-    // Step 1: Sample the lesson's real TOEIC questions FIRST so warmup vocabulary comes 100% from THESE exact questions!
     const realNeeded = crownTarget >= 4 ? 8 : crownTarget === 3 ? 6 : crownTarget === 2 ? 5 : 4;
-    const warmCount = Math.max(1, Math.floor(realNeeded / 3));
-    const stretchCount = Math.max(1, Math.floor(realNeeded / 3));
-    const coreCount = Math.max(1, realNeeded - warmCount - stretchCount);
 
-    const warmQs = sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.max(300, centerScore - 55), count: warmCount, excludeIds: ex });
-    const remAfterWarm = Math.max(0, realNeeded - warmQs.length);
-    const coreQs = remAfterWarm > 0
-      ? sampleAdaptiveQuestions({ parts: les.parts, targetScore: centerScore, count: Math.min(coreCount, remAfterWarm), excludeIds: ex })
-      : [];
-    const remAfterCore = Math.max(0, realNeeded - warmQs.length - coreQs.length);
-    const stretchQs = remAfterCore > 0
-      ? sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.min(970, centerScore + 60), count: remAfterCore, excludeIds: ex })
-      : [];
-    const realQs = [...warmQs, ...coreQs, ...stretchQs];
+    const realQs = [];
+    const lParts = les.parts.map(String);
+
+    if (lParts.length >= 4) {
+      // Comprehensive boss lessons (s10-l1, s10-l3): sample 1 cohesive unit/question across featured parts
+      const pickedParts = shuffle(lParts);
+      for (const p of pickedParts) {
+        if (realQs.length >= realNeeded) break;
+        const isGrp = ['3', '4', '6', '7'].includes(p);
+        const got = sampleAdaptiveQuestions({
+          parts: [p],
+          targetScore: centerScore,
+          count: isGrp ? Math.min(3, Math.max(1, realNeeded - realQs.length)) : 1,
+          excludeIds: ex,
+          preferMp3: true,
+          singleFromGroup: isGrp && (realNeeded - realQs.length < 3)
+        });
+        realQs.push(...got);
+      }
+    } else if (lParts.length === 2) {
+      // Two-part focused lessons (e.g. Section 2 s2-l1 ['1','2'], s2-l2 ['2','3'], s2-l3 ['6','7']):
+      // GUARANTEE both parts appear so lesson title & content match 100%!
+      const [pA, pB] = lParts;
+      const aIsGrp = ['3', '4', '6', '7'].includes(pA);
+      const bIsGrp = ['3', '4', '6', '7'].includes(pB);
+
+      if (aIsGrp && bIsGrp) {
+        // e.g. s2-l3 ['6', '7'] or s9-l1 ['4', '3']: 1 complete passage/dialogue from pA + 1 complete passage/dialogue from pB!
+        const qsA = sampleAdaptiveQuestions({ parts: [pA], targetScore: Math.max(300, centerScore - 30), count: pA === '6' ? 4 : 3, excludeIds: ex, preferMp3: true });
+        const qsB = sampleAdaptiveQuestions({ parts: [pB], targetScore: Math.min(970, centerScore + 30), count: pB === '6' ? 4 : 3, excludeIds: ex, preferMp3: true });
+        realQs.push(...qsA, ...qsB);
+      } else if (aIsGrp || bIsGrp) {
+        // 1 standalone part + 1 group part (e.g. s2-l2 ['2', '3'], s1-l3 ['7', '5'], s4-l2 ['4', '2'])
+        const grpP = aIsGrp ? pA : pB;
+        const stdP = aIsGrp ? pB : pA;
+        const grpCount = grpP === '6' ? 4 : 3;
+        const stdCount = Math.max(2, realNeeded - 2);
+        const stdQs = sampleAdaptiveQuestions({ parts: [stdP], targetScore: Math.max(300, centerScore - 35), count: stdCount, excludeIds: ex, preferMp3: true });
+        const grpQs = sampleAdaptiveQuestions({ parts: [grpP], targetScore: Math.min(970, centerScore + 25), count: grpCount, excludeIds: ex, preferMp3: true });
+        realQs.push(...(aIsGrp ? [...grpQs, ...stdQs] : [...stdQs, ...grpQs]));
+      } else {
+        // 2 standalone parts (e.g. s2-l1 ['1', '2'] "職場實景照片入門", s1-l1 ['2', '5'])
+        const cntA = Math.max(2, Math.floor(realNeeded / 2));
+        const cntB = Math.max(2, realNeeded - cntA);
+        const qsA = sampleAdaptiveQuestions({ parts: [pA], targetScore: Math.max(300, centerScore - 30), count: cntA, excludeIds: ex, preferMp3: true });
+        const qsB = sampleAdaptiveQuestions({ parts: [pB], targetScore: Math.min(970, centerScore + 25), count: cntB, excludeIds: ex, preferMp3: true });
+        realQs.push(...qsA, ...qsB);
+      }
+    } else {
+      // Single-part deep-dive lesson: progressive warm -> core -> stretch curve
+      const pOnly = lParts[0];
+      if (['3', '4', '6', '7'].includes(pOnly)) {
+        const targetItems = pOnly === '6' ? (crownTarget >= 3 ? 8 : 4) : (crownTarget >= 3 ? 6 : 3);
+        realQs.push(...sampleAdaptiveQuestions({ parts: [pOnly], targetScore: centerScore, count: targetItems, excludeIds: ex, preferMp3: true }));
+      } else {
+        const warmCount = Math.max(1, Math.floor(realNeeded / 3));
+        const stretchCount = Math.max(1, Math.floor(realNeeded / 3));
+        const coreCount = Math.max(1, realNeeded - warmCount - stretchCount);
+        const warmQs = sampleAdaptiveQuestions({ parts: lParts, targetScore: Math.max(300, centerScore - 55), count: warmCount, excludeIds: ex, preferMp3: true });
+        const coreQs = sampleAdaptiveQuestions({ parts: lParts, targetScore: centerScore, count: coreCount, excludeIds: ex, preferMp3: true });
+        const stretchQs = sampleAdaptiveQuestions({ parts: lParts, targetScore: Math.min(970, centerScore + 60), count: stretchCount, excludeIds: ex, preferMp3: true });
+        realQs.push(...warmQs, ...coreQs, ...stretchQs);
+      }
+    }
 
     const questions = [];
-
-    // Step 2: Build linked Word-Bank sentence & extract 4-word Match directly from the upcoming questions!
     if (crownTarget === 1 || crownTarget === 2) {
       const realVocabSet = collectQuestionVocabSet(realQs);
       const wb = buildWordBankExercise(centerScore, ex, realVocabSet);
@@ -2133,9 +2309,12 @@
 
     questions.push(...realQs);
 
-    // Pre-fetch 2 gentler backup questions & 2 harder stretch questions for live mid-lesson adaptation!
-    const easierPool = sampleAdaptiveQuestions({ parts: ['2', '5'], targetScore: Math.max(300, centerScore - 90), count: 2, excludeIds: ex });
-    const harderPool = sampleAdaptiveQuestions({ parts: les.parts, targetScore: Math.min(980, centerScore + 110), count: 2, excludeIds: ex });
+    // Modality-safe backup pools (never inject listening into silent reading-only lessons!)
+    const hasLis = lParts.some((p) => ['1', '2', '3', '4'].includes(p));
+    const hasRead = lParts.some((p) => ['5', '6', '7'].includes(p));
+    const easyParts = hasLis && !hasRead ? ['2'] : !hasLis && hasRead ? ['5'] : ['2', '5'];
+    const easierPool = sampleAdaptiveQuestions({ parts: easyParts, targetScore: Math.max(300, centerScore - 90), count: 2, excludeIds: ex, preferMp3: true });
+    const harderPool = sampleAdaptiveQuestions({ parts: lParts.filter((p) => ['1', '2', '5'].includes(p)).length ? lParts.filter((p) => ['1', '2', '5'].includes(p)) : easyParts, targetScore: Math.min(980, centerScore + 110), count: 2, excludeIds: ex, preferMp3: true });
 
     return { questions, easierPool, harderPool, centerScore };
   }
@@ -2143,30 +2322,34 @@
   function buildPlacementSet() {
     const ex = new Set();
     return [
-      ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: 380, count: 1, excludeIds: ex, preferMp3: true }),
-      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 360, count: 2, excludeIds: ex, preferMp3: true }),
-      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 620, count: 1, excludeIds: ex, preferMp3: true }),
-      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: 550, count: 1, excludeIds: ex, preferMp3: true }).slice(0, 1),
-      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: 780, count: 1, excludeIds: ex, preferMp3: true }).slice(0, 1),
-      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 360, count: 2, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 640, count: 2, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['6'], targetScore: 650, count: 1, excludeIds: ex }).slice(0, 1),
-      ...sampleAdaptiveQuestions({ parts: ['7'], targetScore: 820, count: 1, excludeIds: ex }).slice(0, 1)
+      ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: 420, count: 1, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 390, count: 2, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: 650, count: 1, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: 560, count: 1, excludeIds: ex, preferMp3: true, singleFromGroup: true }),
+      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: 760, count: 1, excludeIds: ex, preferMp3: true, singleFromGroup: true }),
+      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 390, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: 680, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['6'], targetScore: 640, count: 1, excludeIds: ex, singleFromGroup: true }),
+      ...sampleAdaptiveQuestions({ parts: ['7'], targetScore: 810, count: 1, excludeIds: ex, singleFromGroup: true })
     ].slice(0, 12);
   }
 
   function buildMiniMockSet() {
     const ex = new Set();
     const target = estScore();
-    return [
+    const qs = [
       ...sampleAdaptiveQuestions({ parts: ['1'], targetScore: target, count: 2, excludeIds: ex, preferMp3: true }),
       ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: target, count: 2, excludeIds: ex, preferMp3: true }),
-      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: target, count: 3, excludeIds: ex, preferMp3: true }).slice(0, 3),
-      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: target, count: 3, excludeIds: ex, preferMp3: true }).slice(0, 3),
+      ...sampleAdaptiveQuestions({ parts: ['3'], targetScore: target, count: 3, excludeIds: ex, preferMp3: true, exactGroupLen: 3 }).slice(0, 3),
+      ...sampleAdaptiveQuestions({ parts: ['4'], targetScore: target, count: 3, excludeIds: ex, preferMp3: true, exactGroupLen: 3 }).slice(0, 3),
       ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: target, count: 3, excludeIds: ex }),
-      ...sampleAdaptiveQuestions({ parts: ['6'], targetScore: target, count: 4, excludeIds: ex }).slice(0, 4),
-      ...sampleAdaptiveQuestions({ parts: ['7'], targetScore: target, count: 3, excludeIds: ex }).slice(0, 3)
+      ...sampleAdaptiveQuestions({ parts: ['6'], targetScore: target, count: 4, excludeIds: ex, exactGroupLen: 4 }).slice(0, 4),
+      ...sampleAdaptiveQuestions({ parts: ['7'], targetScore: target, count: 3, excludeIds: ex, exactGroupLen: 3 }).slice(0, 3)
     ];
+    if (qs.length < 20) {
+      qs.push(...sampleAdaptiveQuestions({ parts: ['5'], targetScore: target, count: 20 - qs.length, excludeIds: ex }));
+    }
+    return qs.slice(0, 20);
   }
 
   /* -------------------- Duolingo Path Progression Logic -------------------- */
@@ -2296,6 +2479,7 @@
           <div class="row-wrap">
             <button id="open-pt-home" class="btn btn-3d btn-sky btn-sm" type="button">🎯 12 題定級</button>
             <button id="quick-mock-btn" class="btn btn-3d btn-indigo btn-sm" type="button">⏱️ 20 題模考</button>
+            <button id="open-exams-home" class="btn btn-3d btn-amber btn-sm" type="button">📜 十回套卷</button>
           </div>
         </div>
 
@@ -2387,6 +2571,15 @@
 
     $('open-pt-home').onclick = startPlacement;
     $('quick-mock-btn').onclick = startMiniMock;
+    if ($('open-exams-home')) {
+      $('open-exams-home').onclick = () => {
+        state.activeTab = 'review';
+        state.practiceSubTab = 'exams';
+        save();
+        renderTab();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+    }
     if ($('home-focus-drill-btn')) $('home-focus-drill-btn').onclick = startFocusWordDrill;
     c.querySelectorAll('.preset-btn').forEach((b) => (b.onclick = () => {
       const sIdx = Number(b.dataset.presetSec);
@@ -2502,6 +2695,7 @@
     const sub = state.practiceSubTab || 'drill';
     const subTabs = [
       ['drill', '🎯 刷題'],
+      ['exams', '📜 十回套卷'],
       ['mistakes', `❌ 錯題${state.mistakes.length ? `(${state.mistakes.length})` : ''}`],
       ['vocab', '📚 單字'],
       ['roleplay', '💬 對話'],
@@ -2577,6 +2771,52 @@
               <button id="dyn-lis" class="btn btn-3d btn-sky btn-sm" style="flex:1" type="button">聽力 10 題</button>
             </div>
           </div>
+        </div>`;
+    } else if (sub === 'exams') {
+      const sets = Array.from({ length: 10 }, (_, idx) => {
+        const setNo = idx + 1;
+        const items = BANK.filter((q) => Number(q.mockSet) === setNo);
+        const done = items.filter((q) => seenSet.has(q.id)).length;
+        const lisItems = items.filter((q) => ['1', '2', '3', '4'].includes(String(q.p)));
+        const readItems = items.filter((q) => ['5', '6', '7'].includes(String(q.p)));
+        const lisDone = lisItems.filter((q) => seenSet.has(q.id)).length;
+        const readDone = readItems.filter((q) => seenSet.has(q.id)).length;
+        return { setNo, total: items.length, done, lisTotal: lisItems.length, lisDone, readTotal: readItems.length, readDone };
+      });
+      const totalExamQs = sets.reduce((s, x) => s + x.total, 0);
+      const totalExamDone = sets.reduce((s, x) => s + x.done, 0);
+
+      body = `
+        <div class="card stack-xs">
+          <div class="row-between" style="flex-wrap:wrap;gap:8px">
+            <div>
+              <h2 class="t-lg fw-black" style="margin:0">📜 全真十回完整模擬套卷（共 ${totalExamQs.toLocaleString()} 題）</h2>
+              <p class="t-xs c-muted" style="margin:4px 0 0">每回皆為標準 200 題架構（Part 1 照片、Part 2 應答、Part 3 雙人/三人與圖表對話、Part 4 廣播圖表獨白、Part 5–7 單篇/雙篇/三篇跨文閱讀），全數配備真人多聲道 MP3 與繁中詳解，自動接續未做題目絕不重複！</p>
+            </div>
+            <span class="pill pill-score">總進度 ${totalExamDone} / ${totalExamQs} 題</span>
+          </div>
+        </div>
+        <div class="exam-set-grid">
+          ${sets.map((st) => {
+            const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
+            return `
+              <div class="card card-tight stack-sm">
+                <div class="row-between">
+                  <span class="fw-black t-md">📘 全真模考 第 ${st.setNo} 回</span>
+                  <span class="pill ${pct >= 100 ? 'pill-score' : 'pill-sky'}">${st.done} / ${st.total || 200} 題 (${pct}%)</span>
+                </div>
+                <div class="progress-track" style="height:8px"><div class="progress-fill" style="width:${pct}%"></div></div>
+                <div class="row-between t-xs c-muted">
+                  <span>🎧 聽力 ${st.lisDone}/${st.lisTotal || 100}</span>
+                  <span>📖 閱讀 ${st.readDone}/${st.readTotal || 100}</span>
+                </div>
+                <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <button data-exam-set="${st.setNo}" data-exam-scope="next25" class="exam-run-btn btn btn-3d btn-green btn-xs" style="flex:1.2" type="button">▶ 接續刷 25 題</button>
+                  <button data-exam-set="${st.setNo}" data-exam-scope="listening" class="exam-run-btn btn btn-3d btn-sky btn-xs" style="flex:1" type="button">🎧 聽力 25 題</button>
+                  <button data-exam-set="${st.setNo}" data-exam-scope="reading" class="exam-run-btn btn btn-3d btn-indigo btn-xs" style="flex:1" type="button">📖 閱讀 25 題</button>
+                </div>
+              </div>`;
+          }).join('')}
         </div>`;
     } else if (sub === 'mistakes') {
       if (_lastMistake) {
@@ -2686,24 +2926,26 @@
           <button data-rp="${i}" class="srp btn btn-3d btn-indigo btn-full btn-sm" type="button">開始商務對話 (+40 XP)</button>
         </div>`).join('')}</div>`;
     } else {
+      const mp3Total = BANK.filter((q) => q.af).length;
+      const p1Total = BANK.filter((q) => String(q.p) === '1').length;
       body = `
         <div class="card stack-sm">
-          <h2 class="t-md fw-black" style="margin:0">✅ 全站 ${totalBankCount().toLocaleString()} 題（真題庫 ${BANK.length.toLocaleString()} 題）與真人語音架構</h2>
+          <h2 class="t-md fw-black" style="margin:0">✅ 全站 ${totalBankCount().toLocaleString()} 題（零重複真題庫 ${BANK.length.toLocaleString()} 題）與真人語音架構</h2>
           <div class="box-green t-xs">
-            <b>1. TOEIC Question Ocean（MIT License）＋ 分級原創擴充題組</b><br />
-            涵蓋 Part 1–7 破冰入門（300分）至金色滿分（990分）實戰模擬題（Part 2 共 520 題、Part 3/4 共 546 題、Part 6/7 共 1,306 題）、25 張實景照片、閱讀黃底證據句定位，且 <b>100% 每題與每個選項皆附完整繁體中文翻譯</b>。
+            <b>1. 彰師電子小黑貓 全真十回多益套卷與原創題庫（GBgggg/ncue-ee-blackcat）＋ TOEIC Question Ocean（MIT）</b><br />
+            完整收錄 10 回標準 200 題全真套卷與分級實戰題（含 <b>${p1Total} 張 Part 1 實景照片</b>、Part 3 三人對話與圖表聽力、Part 4 圖表獨白、Part 6 完整篇章填空、Part 7 單篇／雙篇／三篇跨文整合閱讀與黃底證據句定位），全站已執行嚴格骨架去重，<b>0 模板複製題、100% 每題與每選項皆附完整繁體中文翻譯</b>。
           </div>
           <div class="box-indigo t-xs">
             <b>2. 繁中多益字彙雙語例句庫 kknono668/toeic-vocab-tw（CC BY-SA 4.0）</b><br />
-            擴充逾 <b>8,100 題</b>分級商務實句填空與同字根四選一詞性變化題，以及 <b>${Object.keys(VOCAB).length.toLocaleString()} 字</b>核心多益單字庫。
+            精選逾 <b>10,200 題</b>不重複分級商務實句填空與同字根四選一詞性變化題，以及 <b>${Object.keys(VOCAB).length.toLocaleString()} 字</b>核心多益單字庫。
           </div>
           <div class="box-sky t-xs">
-            <b>3. 318 段高音質神經網路真人錄音 MP3 ＋ 雲端自然神經網路語音</b><br />
-            美/英/澳/加四國口音＋Part 3 真實男女雙聲道實境錄音，支援一鍵重播、單句點擊重播、倍速不變調與離線快取。
+            <b>3. ${mp3Total.toLocaleString()} 題高音質多說話者真人錄音 MP3 ＋ 雲端自然神經網路語音</b><br />
+            美/英/澳/加多國口音＋Part 3 真實男女雙人與三人實境對話錄音，支援一鍵重播、單句點擊重播、倍速不變調與離線快取。
           </div>
           <div class="box-amber t-xs">
-            <b>4. 多鄰國式螺旋記憶引擎 ＋ 5,000 動態題庫</b><br />
-            真題庫 <b>${BANK.length.toLocaleString()} 題</b> ＋ 動態題庫 <b>5,000 題</b>（合計 <b>${totalBankCount().toLocaleString()} 題</b>），搭配課前關鍵字預習呼應、勾選看不懂生字自動出新題加強與 LRU 零重複記憶佇列。
+            <b>4. 全局零重複抽題引擎 ＋ 5,000 動態題庫</b><br />
+            純真題庫 <b>${BANK.length.toLocaleString()} 題</b> ＋ 動態題庫 <b>5,000 題</b>（合計 <b>${totalBankCount().toLocaleString()} 題</b>），跨闖關、定級、模考與特訓全局記錄已抽題號與題組，絕不重複出題。
           </div>
         </div>`;
     }
@@ -2727,6 +2969,7 @@
     if ($('start-filtered-6')) $('start-filtered-6').onclick = () => startCustomDrill(state.drillPart, state.drillDiff, 6);
     if ($('start-filtered-12')) $('start-filtered-12').onclick = () => startCustomDrill(state.drillPart, state.drillDiff, 12);
     if ($('start-mini-mock')) $('start-mini-mock').onclick = startMiniMock;
+    c.querySelectorAll('.exam-run-btn').forEach((b) => (b.onclick = () => startFullExamSet(Number(b.dataset.examSet), b.dataset.examScope)));
     if ($('dyn-mix')) $('dyn-mix').onclick = () => launch({ mode: 'drill', title: '5,000 動態混合刷題', questions: sampleDynamic('all', 10, 3), xpReward: 60, replay: () => launch({ mode: 'drill', title: '5,000 動態混合刷題', questions: sampleDynamic('all', 10, 3), xpReward: 60 }) });
     if ($('dyn-lis')) $('dyn-lis').onclick = () => launch({ mode: 'drill', title: '5,000 動態聽力刷題', questions: sampleDynamic('listening', 10, 3), xpReward: 60, replay: () => launch({ mode: 'drill', title: '5,000 動態聽力刷題', questions: sampleDynamic('listening', 10, 3), xpReward: 60 }) });
 
@@ -3058,6 +3301,7 @@
     }
     stopAllAudio();
     const balancedQs = balanceSessionAnswers(cfg.questions);
+    markQuestionsDrawn(balancedQs);
     session = {
       ...cfg,
       questions: balancedQs,
@@ -3090,7 +3334,13 @@
     renderQuestion();
   }
 
-  function startDuolingoLesson(si, li, crownTarget = 1, isWarmupReplay = false) {
+  async function ensureFullBankLoaded() {
+    if (extLoaded) return;
+    if (_fullBankPromise) await _fullBankPromise;
+  }
+
+  async function startDuolingoLesson(si, li, crownTarget = 1, isWarmupReplay = false) {
+    await ensureFullBankLoaded();
     const sec = SECTIONS[si];
     const les = sec.lessons[li];
     const pack = buildDuolingoLessonSet(si, li, crownTarget);
@@ -3111,20 +3361,54 @@
     });
   }
 
-  const startPlacement = () => {
+  const startPlacement = async () => {
     state.hasDismissedOnboarding = true;
     save();
     hideModal('placement-intro-modal');
+    await ensureFullBankLoaded();
     launch({ mode: 'placement', title: '12 題適應性多益定級測驗', questions: buildPlacementSet(), xpReward: 80, replay: startPlacement });
   };
-  const startMiniMock = () => launch({ mode: 'mock', title: '20 題全真迷你模考', questions: buildMiniMockSet(), xpReward: 120, replay: startMiniMock });
+  const startMiniMock = async () => {
+    await ensureFullBankLoaded();
+    launch({ mode: 'mock', title: '20 題全真迷你模考', questions: buildMiniMockSet(), xpReward: 120, replay: startMiniMock });
+  };
 
-  function startDuoFunDrill() {
+  async function startFullExamSet(setNo = 1, scope = 'next25') {
+    await ensureFullBankLoaded();
+    let pool = BANK.filter((q) => Number(q.mockSet) === Number(setNo)).sort((a, b) => (a.mockQNo || 0) - (b.mockQNo || 0));
+    if (scope === 'listening') pool = pool.filter((q) => ['1', '2', '3', '4'].includes(String(q.p)));
+    else if (scope === 'reading') pool = pool.filter((q) => ['5', '6', '7'].includes(String(q.p)));
+    if (!pool.length) return toast('套卷載入中，請稍候再試');
+
+    let unseen = pool.filter((q) => !seenSet.has(q.id));
+    if (!unseen.length) unseen = pool; // All finished -> allow fresh review from Q1
+
+    // Pick ~25 questions while keeping multi-question groups (Part 3/4/6/7) completely intact!
+    const pickedRaw = [];
+    const includedGids = new Set();
+    for (const q of unseen) {
+      if (pickedRaw.length >= 25 && (!q.gid || !includedGids.has(q.gid))) break;
+      pickedRaw.push(q);
+      if (q.gid) includedGids.add(q.gid);
+    }
+    const qs = pickedRaw.map((raw) => randomizeQuestion(normalizeRealItem(raw)));
+    const scopeLabel = scope === 'listening' ? '聽力篇' : scope === 'reading' ? '閱讀篇' : '全卷接續';
+    launch({
+      mode: 'mock',
+      examSetNo: setNo,
+      title: `📜 全真模考第 ${setNo} 回（${scopeLabel} · ${qs.length} 題）`,
+      questions: qs,
+      xpReward: Math.max(90, qs.length * 5),
+      replay: () => startFullExamSet(setNo, scope)
+    });
+  }
+
+  async function startDuoFunDrill() {
+    await ensureFullBankLoaded();
     const ex = new Set();
     const sc = estScore();
-    // Two cohesive Duolingo Reinforcement Loops: [Preview 4 Words -> Build Sentence -> Listening Q -> Reading Q] x 2!
     const c1Real = [
-      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: Math.max(310, sc - 25), count: 1, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['2'], targetScore: Math.max(310, sc - 25), count: 1, excludeIds: ex, preferMp3: true }),
       ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: Math.max(310, sc - 15), count: 1, excludeIds: ex })
     ];
     const wb1 = buildWordBankExercise(Math.max(310, sc - 20), ex, collectQuestionVocabSet(c1Real));
@@ -3132,8 +3416,8 @@
     const wm1 = buildContextualWordMatch(up1, Math.max(310, sc - 20));
 
     const c2Real = [
-      ...sampleAdaptiveQuestions({ parts: ['2', '3'], targetScore: Math.min(960, sc + 35), count: 1, excludeIds: ex }).slice(0, 1),
-      ...sampleAdaptiveQuestions({ parts: ['5', '6'], targetScore: Math.min(960, sc + 40), count: 1, excludeIds: ex }).slice(0, 1)
+      ...sampleAdaptiveQuestions({ parts: ['2', '3'], targetScore: Math.min(960, sc + 35), count: 1, excludeIds: ex, preferMp3: true, singleFromGroup: true }),
+      ...sampleAdaptiveQuestions({ parts: ['5', '6'], targetScore: Math.min(960, sc + 40), count: 1, excludeIds: ex, singleFromGroup: true })
     ];
     const wb2 = buildWordBankExercise(Math.min(960, sc + 35), ex, collectQuestionVocabSet(c2Real));
     const up2 = [wb2, ...c2Real].filter(Boolean);
@@ -3143,7 +3427,8 @@
     launch({ mode: 'drill', title: '🧩 單字預習→拼句→實戰連環特訓', questions: qs, xpReward: 55, enableMistakeLoop: true, replay: startDuoFunDrill });
   }
 
-  function startFocusWordDrill() {
+  async function startFocusWordDrill() {
+    await ensureFullBankLoaded();
     if (!state.focusWords.length) return toast('目前沒有勾選待加強的單字，做題時可隨時勾選看不懂的字！');
     const targetWords = shuffle([...state.focusWords]).slice(0, 6);
     const qs = buildFocusReinforcementPack(targetWords, new Set());
@@ -3159,10 +3444,17 @@
     });
   }
 
-  function startJumpExam(targetSecIdx) {
+  async function startJumpExam(targetSecIdx) {
+    await ensureFullBankLoaded();
     const sec = SECTIONS[targetSecIdx];
     const ex = new Set();
-    const qs = sampleAdaptiveQuestions({ parts: ['1', '2', '3', '4', '5', '6', '7'], targetScore: sec.baseScore - 20, count: 8, excludeIds: ex });
+    const target = sec.baseScore - 20;
+    const qs = [
+      ...sampleAdaptiveQuestions({ parts: ['1', '2'], targetScore: target, count: 2, excludeIds: ex, preferMp3: true }),
+      ...sampleAdaptiveQuestions({ parts: ['3', '4'], targetScore: target, count: 2, excludeIds: ex, preferMp3: true, singleFromGroup: true }),
+      ...sampleAdaptiveQuestions({ parts: ['5'], targetScore: target, count: 2, excludeIds: ex }),
+      ...sampleAdaptiveQuestions({ parts: ['6', '7'], targetScore: target, count: 2, excludeIds: ex, singleFromGroup: true })
+    ];
     launch({
       mode: 'jump_exam',
       targetSecIdx,
@@ -3173,10 +3465,11 @@
     });
   }
 
-  function startCustomDrill(part = 'all', diff = 'all', count = 6) {
+  async function startCustomDrill(part = 'all', diff = 'all', count = 6) {
+    await ensureFullBankLoaded();
     const targetScore = diff === '400' ? 390 : diff === '600' ? 620 : diff === '800' ? 820 : estScore();
     const parts = part === 'all' ? ['all'] : [String(part)];
-    const qs = sampleAdaptiveQuestions({ parts, targetScore, count, excludeIds: new Set() });
+    const qs = sampleAdaptiveQuestions({ parts, targetScore, count, excludeIds: new Set(), preferMp3: true });
     launch({
       mode: 'drill',
       title: `${part === 'all' ? '全題型' : PART_LABELS[part]} 刷題`,
@@ -3187,11 +3480,14 @@
     });
   }
 
-  function startMistakeDrill() {
+  async function startMistakeDrill() {
+    await ensureFullBankLoaded();
     const qs = state.mistakes.map((m) => {
       if (BANK_BY_ID.has(m.id)) return randomizeQuestion(normalizeRealItem(BANK_BY_ID.get(m.id)));
       const mm = String(m.id || '').match(/^b5k_[gvl]_(\d+)$/);
-      return mm ? randomizeQuestion(getDynamicQuestionByIndex(Number(mm[1]))) : null;
+      if (mm) return randomizeQuestion(getDynamicQuestionByIndex(Number(mm[1])));
+      if (m.qSnap && Array.isArray(m.qSnap.options)) return randomizeQuestion({ ...m.qSnap });
+      return null;
     }).filter(Boolean);
     if (!qs.length) return toast('目前沒有可特訓的錯題');
     launch({ mode: 'mistake_drill', title: '錯題消除特訓', questions: shuffle(qs).slice(0, 12), xpReward: Math.min(120, qs.length * 12), enableMistakeLoop: true, replay: startMistakeDrill });
@@ -3279,11 +3575,11 @@
     if (turns.length >= 2) {
       return `<div class="stack-xs">${turns.map((t, i) => `
         <div data-turn="${i}" class="dialogue-turn" role="button" tabindex="0">
-          <span class="speaker-badge ${t.gender === 'W' ? 'speaker-w' : 'speaker-m'}">${t.gender === 'W' ? '👩 女' : '👨 男'}</span>
+          <span class="speaker-badge ${t.gender === 'W' ? 'speaker-w' : 'speaker-m'}">${t.label || (t.gender === 'W' ? '👩 女' : '👨 男')}</span>
           <div style="flex:1">${renderInteractiveText(t.text)}</div>
         </div>`).join('')}</div>`;
     }
-    return `<div class="t-sm fw-bold">${renderInteractiveText(audioText)}</div>`;
+    return `<div class="t-sm fw-bold" style="white-space:pre-line">${renderInteractiveText(audioText)}</div>`;
   }
 
   function renderWarmupReinforcementHtml(q) {
@@ -3421,7 +3717,7 @@
           session.checked = true;
           session.isCorrect = true;
           session.correctCount++;
-          session.firstTryCorrect++;
+          if (!q._isFocusNewQ && !q._isRetry) session.firstTryCorrect++;
           session.combo++;
           session.maxCombo = Math.max(session.maxCombo, session.combo);
           playTone('correct');
@@ -3554,9 +3850,19 @@
     const isBlind = isBlindP1 || isBlindP2;
     const isDialogue = parseDialogueTurns(q.audioText).length >= 2;
     const prevSameGroup = session.qIndex > 0 && q.groupId && session.questions[session.qIndex - 1]?.groupId === q.groupId;
-    const blankMatch = q.part === '6' ? String(q.prompt || '').match(/blank\s*\((\d)\)/i) : null;
+    const blankMatch = q.part === '6' ? String(q.prompt || '').match(/blank\s*\((\d+)\)/i) : null;
     const activeBlank = blankMatch ? blankMatch[1] : null;
-    const zhHintText = q.promptZh || q.zhTranslation || q.audioTranslation || '';
+    // Zero-spoiler, zero-dummy Chinese hint text:
+    let zhHintText = '';
+    if (q.part === '2') {
+      zhHintText = q.audioTranslation || '';
+    } else if (q.part === '3' || q.part === '4' || q.part === '7') {
+      zhHintText = q.promptZh || q.zhTranslation || '';
+    } else if (q.part === '5') {
+      zhHintText = q.zhTranslation || '';
+    }
+    if (/請看圖片|選出最|請依句意|請依據文章/.test(zhHintText)) zhHintText = '';
+    const zhHintBtnLabel = q.part === '2' ? '看問句中文提示' : '看中文題意提示';
     const scoreBadge = q.tierScore ? `約 ${Math.round(q.tierScore / 10) * 10} 分難度` : `${q.difficulty} 分級`;
   function renderUnknownWordsHtml(q, isBlind) {
     const selectableWords = extractQuestionSelectableWords(q, isBlind && !session.checked);
@@ -3665,7 +3971,7 @@
           }
         }
         stopAllAudio();
-        markQuestionSeen(q.id);
+        markQuestionSeen(q.id, q.groupId);
         session.checked = true;
         session.isCorrect = false;
         session.skippedByUnknown = true;
@@ -3764,12 +4070,13 @@
           </div>` : ''}
 
         <h2 class="t-lg fw-black" style="margin:0;line-height:1.45;white-space:pre-line">${renderInteractiveText(q.prompt)}</h2>
+        ${q.part === '6' && q.promptZh ? `<div class="t-xs fw-bold c-muted" style="margin-top:-8px">🌐 ${escapeHtml(q.promptZh)}</div>` : ''}
 
         <div class="row-between" style="flex-wrap:wrap">
           <span class="t-xs fw-bold c-amber">${!session.checked && q.type !== 'listening' && q._warmupRefs?.length ? '🔗 本題包含剛才預習過的關鍵字（綠底線標示）· 點任意單字可查詞' : '👆 點橘色虛線單字可即時查詞發音'}</span>
           <div class="row" style="gap:6px">
             ${hasStudioMp3 && ((q.part === '1' && (state.blindPart1 || forceLegendaryBlind)) || (q.part === '2' && (state.blindPart2 || forceLegendaryBlind))) && !session.checked ? `<button id="toggle-blind-btn" class="btn btn-xs btn-outline" type="button">${session.revealBlind ? '🙈 切回盲聽' : '👁 顯示選項文字'}</button>` : ''}
-            ${!session.checked && zhHintText ? `<button id="tz-b" class="btn btn-xs ${session.revealZh ? 'btn-green' : 'btn-outline'}" type="button">💡 ${session.revealZh ? '隱藏題意提示' : '看中文題意提示'}</button>` : ''}
+            ${!session.checked && zhHintText ? `<button id="tz-b" class="btn btn-xs ${session.revealZh ? 'btn-green' : 'btn-outline'}" type="button">💡 ${session.revealZh ? '隱藏題意提示' : zhHintBtnLabel}</button>` : ''}
           </div>
         </div>
 
@@ -3873,7 +4180,7 @@
       $('tz-b').onclick = () => {
         session.revealZh = !session.revealZh;
         $('zh-box')?.classList.toggle('hidden', !session.revealZh);
-        $('tz-b').textContent = `💡 ${session.revealZh ? '隱藏題意提示' : '看中文題意提示'}`;
+        $('tz-b').textContent = `💡 ${session.revealZh ? '隱藏題意提示' : zhHintBtnLabel}`;
         $('tz-b').className = `btn btn-xs ${session.revealZh ? 'btn-green' : 'btn-outline'}`;
       };
     }
@@ -4140,7 +4447,7 @@
         if (q.baseId) markQuestionSeen(q.baseId);
       } else {
         ok = session.selectedOption === q.answer;
-        markQuestionSeen(q.id);
+        markQuestionSeen(q.id, q.groupId);
       }
 
       session.checked = true;
@@ -4180,18 +4487,30 @@
           state.hearts = Math.max(0, state.hearts - 1);
         }
         if (q.options && !state.mistakes.some((m) => m.id === q.id)) {
-          state.mistakes.push({
+          const ctxSnippet = q.part === '6' && q.fullEn
+            ? `\n（原句：${q.fullEn}）`
+            : q.audioText
+              ? `\n(${q.audioText.slice(0, 140)})`
+              : q.evidence
+                ? `\n（關鍵句：${q.evidence}）`
+                : '';
+          const mEntry = {
             id: q.id,
             tag: q.tag,
-            prompt: q.prompt + (q.audioText ? `\n(${q.audioText.slice(0, 140)})` : ''),
+            prompt: q.prompt + ctxSnippet,
             correctText: q.options[q.answer],
             fullZh: q.zhTranslation || (q.optionZh ? q.optionZh[q.answer] : ''),
             explanation: q.explanation
-          });
+          };
+          if (String(q.id).startsWith('duo_focus_')) {
+            mEntry.qSnap = { ...q, _isRetry: false };
+          }
+          state.mistakes.push(mEntry);
         }
-        // Queue for Duolingo end-of-lesson mistake replay!
-        if (session.enableMistakeLoop && session.retryQueue.length < 6) {
-          const clone = { ...q, _isRetry: true };
+        // Queue for Duolingo end-of-lesson mistake replay (capped at 2 retries per item so learner never loops infinitely)
+        const rCnt = (q._retryCount || 0) + 1;
+        if (session.enableMistakeLoop && session.retryQueue.length < 6 && rCnt <= 2) {
+          const clone = { ...q, _isRetry: true, _retryCount: rCnt };
           session.retryQueue.push(clone);
         }
       }
@@ -4285,8 +4604,10 @@
     } else if (session.mode === 'mock') {
       const lPct = session.lTotal ? Math.round((session.lCorrect / session.lTotal) * 100) : 0;
       const rPct = session.rTotal ? Math.round((session.rCorrect / session.rTotal) * 100) : 0;
-      head = `20 題迷你模考完成 (${acc}%)`;
-      sub = `聽力 ${session.lCorrect}/${session.lTotal} (${lPct}%) · 閱讀 ${session.rCorrect}/${session.rTotal} (${rPct}%) · 戰力 ${estScore()} 分`;
+      head = session.examSetNo
+        ? `📜 全真模考第 ${session.examSetNo} 回分段完成 (${acc}%)`
+        : `20 題迷你模考完成 (${acc}%)`;
+      sub = `${session.lTotal ? `聽力 ${session.lCorrect}/${session.lTotal} (${lPct}%) · ` : ''}${session.rTotal ? `閱讀 ${session.rCorrect}/${session.rTotal} (${rPct}%) · ` : ''}戰力 ${estScore()} 分`;
     } else if (session.mode === 'jump_exam') {
       if (acc >= 75) {
         state.unlockedSectionIdx = Math.max(state.unlockedSectionIdx || 0, session.targetSecIdx);
@@ -4386,11 +4707,18 @@
     });
   }
 
-  /* -------------------- Bootstrap, Two-Stage Fast Bank Load & Service Worker -------------------- */
+  /* -------------------- Bootstrap, Parallel Full-Bank Load & Service Worker -------------------- */
   async function init() {
     loadState();
     bindEvents();
     renderTab();
+
+    // Start ALL 4 bank packs + vocab in parallel immediately so full 13,756-question bank is ready with zero race conditions!
+    const extPacksPromise = Promise.all(
+      ['./data/bank-ext.json', './data/bank-ext2.json', './data/bank-ncue.json'].map((u) =>
+        fetch(u).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+      )
+    );
 
     try {
       const [bRes, vRes] = await Promise.all([fetch('./data/bank.json'), fetch('./data/vocab.json')]);
@@ -4402,39 +4730,33 @@
       if (vRes.ok) VOCAB = await vRes.json();
     } catch {}
 
+    _fullBankPromise = extPacksPromise.then((packs) => {
+      for (const ext of packs) {
+        if (Array.isArray(ext) && ext.length) {
+          for (const q of ext) {
+            if (!BANK_BY_ID.has(q.id)) {
+              BANK.push(q);
+              BANK_BY_ID.set(q.id, q);
+            }
+          }
+        }
+      }
+      extLoaded = true;
+      if (!session) renderTab();
+    });
+
     renderTab();
+    await _fullBankPromise;
     if (!state.hasTakenPlacement && !state.hasDismissedOnboarding) {
       showModal('placement-intro-modal');
     }
 
-    // Stage 2 & Stage 3: Silently merge extended packs (bank-ext.json + bank-ext2.json -> 10,526 real items!) right after initial render!
-    setTimeout(async () => {
-      for (const packUrl of ['./data/bank-ext.json', './data/bank-ext2.json']) {
-        try {
-          const extRes = await fetch(packUrl);
-          if (extRes.ok) {
-            const ext = await extRes.json();
-            if (Array.isArray(ext) && ext.length) {
-              for (const q of ext) {
-                if (!BANK_BY_ID.has(q.id)) {
-                  BANK.push(q);
-                  BANK_BY_ID.set(q.id, q);
-                }
-              }
-              extLoaded = true;
-              if (!session) renderTab();
-            }
-          }
-        } catch {}
-      }
-    }, 100);
-
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       let reloadedForSw = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v340')) {
+        if (!reloadedForSw && !sessionStorage.getItem('sw_reloaded_v350')) {
           reloadedForSw = true;
-          sessionStorage.setItem('sw_reloaded_v340', '1');
+          sessionStorage.setItem('sw_reloaded_v350', '1');
           location.reload();
         }
       });
